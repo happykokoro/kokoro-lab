@@ -1,0 +1,5 @@
+creation_rules:
+  # Encrypt all TOML files under strategies/production/ using age
+  - path_regex: strategies/production/.*\.toml$
+    age: >-
+      age1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
