@@ -1,0 +1,18 @@
+#!/bin/bash
+set -e
+
+echo "Running pre-commit checks..."
+
+echo "  [1/2] cargo fmt --check"
+if ! cargo fmt --all -- --check; then
+    echo "FAILED: code is not formatted. Run 'cargo fmt --all' to fix."
+    exit 1
+fi
+
+echo "  [2/2] cargo clippy"
+if ! cargo clippy --workspace -- -D warnings -A deprecated_in_future; then
+    echo "FAILED: clippy found warnings. Fix them before committing."
+    exit 1
+fi
+
+echo "All pre-commit checks passed."

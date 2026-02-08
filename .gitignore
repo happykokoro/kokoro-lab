@@ -1,0 +1,73 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Tunnels
+tunnel*.log
+
+# Node
+node_modules/
+
+# Rust build artifacts
+target/
+
+# Rust build artifacts (deferred projects)
+deferred/*/target/
+
+# Next.js
+frontend/.next/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Secrets & credentials
+*-keypair.json
+*.key
+*.secret
+credentials/
+
+# Strategy secrets (real tuned parameters — use *.toml.example for VCS)
+strategies/**/*.toml
+!strategies/**/*.toml.example
+!strategies/templates/*.toml
+
+# MCP config (contains machine-specific paths — use .mcp.json.example for VCS)
+.mcp.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Misc
+*.pem
+# Build/test output files
+build-exit.txt
+build-out2.txt
+cargo-check-out.txt
+cargo-exit.txt
+clippy-out.txt
+se-test.txt
+test-out.txt
+deferred/contract/check-errors.txt
+
+# Backup files
+*.bak
+
+# Local planning/QA docs (not part of codebase)
+BUSINESS_PLAN*.md
+QA_*.md
+QA_*.docx
+E2E_TEST_*.md
+TEST_*.md
+UI_Optimization_Plan.md
+
+# Data (candle data)
+data/

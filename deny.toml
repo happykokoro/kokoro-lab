@@ -1,0 +1,153 @@
+# cargo-deny configuration for kokoro-lab
+# Verified against cargo-deny 0.19.0
+# Last audited: 2026-03-27
+#
+# PREREQUISITE: All workspace crate Cargo.toml files must declare a license
+# field. The cleanest approach is to add to the root Cargo.toml:
+#
+#   [workspace.package]
+#   license = "MIT"
+#
+# And to each crate's Cargo.toml:
+#
+#   license.workspace = true
+#
+# Without this, cargo-deny will error on all ~67 unlicensed workspace crates.
+# See GitHub issue #311 for tracking.
+#
+# Run:  cargo deny check
+# CI:   EmbarkStudios/cargo-deny-action@v1
+
+[graph]
+targets = []
+all-features = true
+
+# ---------------------------------------------------------------------------
+# Licenses
+# ---------------------------------------------------------------------------
+[licenses]
+allow = [
+    # Permissive
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "Unlicense",
+    # Unicode/ICU (unicode-ident, icu_* crates)
+    "Unicode-3.0",
+    # Weak copyleft — safe for binary linking (webpki-roots)
+    "MPL-2.0",
+    # MPL-2.0 or later (bitmaps, im, sized-chunks via alloy/Anchor deps)
+    # Note: "MPL-2.0+" is not valid SPDX; these crates use this non-standard
+    # string in their Cargo.toml. cargo-deny will warn but it is permissible.
+    # The actual license text is MPL-2.0 which is in our allow list.
+    # Creative Commons public domain
+    "CC0-1.0",
+    # Boost Software License (xxhash-rust, pulled by redis 1.x)
+    "BSL-1.0",
+    # Databricks CDLA-Permissive (permissive, not copyleft)
+    "CDLA-Permissive-2.0",
+]
+# Threshold for license text heuristic detection.
+confidence-threshold = 0.8
+
+# Clarify non-standard license expressions that cargo-deny cannot parse
+# as valid SPDX. These are crates that use non-conformant license strings.
+[[licenses.clarify]]
+# brotli-decompressor uses "BSD-3-Clause/MIT" which is not valid SPDX.
+# It is equivalent to "BSD-3-Clause OR MIT" — both are in our allow list.
+name = "brotli-decompressor"
+expression = "BSD-3-Clause OR MIT"
+license-files = [{ path = "LICENSE", hash = 0xfd8e0ebb }]
+
+[[licenses.clarify]]
+# solana-config-program-client 0.0.2 uses license-file only (no SPDX field).
+# Its LICENSE file is Apache-2.0.
+name = "solana-config-program-client"
+expression = "Apache-2.0"
+license-files = [{ path = "LICENSE", hash = 0xa6cba85b }]
+
+# ---------------------------------------------------------------------------
+# Bans
+# ---------------------------------------------------------------------------
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+highlight = "all"
+
+# ---------------------------------------------------------------------------
+# Security advisories
+# ---------------------------------------------------------------------------
+[advisories]
+unmaintained = "workspace"
+yanked = "deny"
+
+ignore = [
+    # ── SHARED: sqlx / alloy / Anchor ecosystem ──────────────────────────────
+
+    # RUSTSEC-2023-0071 — rsa 0.9.10: Marvin Attack timing side-channel (CVSS 5.9)
+    # Path: sqlx -> sqlx-macros -> sqlx-macros-core -> sqlx-mysql -> rsa
+    # We use PostgreSQL only. sqlx-macros compiles all backends unconditionally.
+    # RSA code is dead code in our binary. No fix until sqlx 0.9 (alpha).
+    { id = "RUSTSEC-2023-0071", reason = "sqlx-mysql backend compiled but never invoked; postgres-only deployment; no sqlx fix available" },
+
+    # RUSTSEC-2024-0388 — derivative 2.2.0: unmaintained proc-macro
+    # Path: alloy -> ruint -> ark-ff -> derivative (build-time only)
+    { id = "RUSTSEC-2024-0388", reason = "build-time proc-macro; zero runtime code; blocked on upstream alloy/ruint migration" },
+
+    # RUSTSEC-2024-0436 — paste 1.0.15: unmaintained proc-macro
+    # Path: alloy -> syn-solidity -> paste (build-time only)
+    { id = "RUSTSEC-2024-0436", reason = "build-time proc-macro; zero runtime code; blocked on upstream alloy/syn-solidity migration" },
+
+    # ── SHARED: solana-sdk ecosystem (pinned at solana 2.3.x) ────────────────
+    # All four advisories below are locked by solana-sdk 2.3.x. They will be
+    # resolved when the solana crate version in this repo is bumped to 3.x or
+    # when solana backports fixes. We do not control the transitive versions.
+
+    # RUSTSEC-2024-0344 — curve25519-dalek 3.2.0: timing variability in scalar sub
+    # Path: solana-signature -> ed25519-dalek 1.0.1 -> curve25519-dalek 3.2.0
+    # Fix requires curve25519-dalek >=4.1.3, blocked by solana-sdk pinning ed25519-dalek 1.x
+    { id = "RUSTSEC-2024-0344", reason = "locked by solana-sdk 2.3.x pinning ed25519-dalek 1.0.1; fix requires solana upgrade to 3.x" },
+
+    # RUSTSEC-2022-0093 — ed25519-dalek 1.0.1: double public key signing oracle attack
+    # Path: solana-signature -> ed25519-dalek 1.0.1
+    # Fix requires ed25519-dalek >=2, blocked by solana-sdk pinning 1.0.1
+    { id = "RUSTSEC-2022-0093", reason = "locked by solana-sdk 2.3.x; fix requires solana upgrade to 3.x" },
+
+    # RUSTSEC-2026-0049 — rustls-webpki 0.103.9: CRL distribution point matching bug
+    # Path: solana-streamer -> quinn-proto -> rustls-platform-verifier -> rustls-webpki
+    # Fix is >=0.103.10, but solana 2.3.x pins quinn which pins this version.
+    # Also present in reqwest via alloy, but the solana path prevents cargo update.
+    { id = "RUSTSEC-2026-0049", reason = "locked by solana-sdk 2.3.x via quinn-proto; fix requires solana upgrade to 3.x" },
+
+    # RUSTSEC-2021-0145 — atty 0.2.14: potential unaligned read (unsound)
+    # Path: solana tooling deps -> atty
+    # atty is a terminal-detection utility used in solana's CLI tooling.
+    # Not reachable from our server binary. Blocked on solana upgrade.
+    { id = "RUSTSEC-2021-0145", reason = "solana tooling transitive dep; not used in server binary paths; blocked on solana upgrade" },
+
+    # RUSTSEC-2025-0141 — bincode 1.3.3: unmaintained
+    # Path: solana-sdk -> bincode 1.3.3 (solana uses bincode for serialization)
+    # We do not directly depend on bincode 1.x. Blocked on solana upgrade.
+    { id = "RUSTSEC-2025-0141", reason = "solana-sdk internal serialization dep; not directly used by us; blocked on solana upgrade" },
+
+    # RUSTSEC-2024-0375 — atty 0.2.14: unmaintained
+    # Same crate as RUSTSEC-2021-0145 above, reported as unmaintained separately.
+    { id = "RUSTSEC-2024-0375", reason = "solana tooling transitive dep; same as RUSTSEC-2021-0145; blocked on solana upgrade" },
+
+    # RUSTSEC-2025-0119 — number_prefix 0.4.0: unmaintained
+    # Path: solana tooling deps -> indicatif -> number_prefix
+    # indicatif is used by solana CLI progress bars. Not in our server binary.
+    { id = "RUSTSEC-2025-0119", reason = "solana tooling transitive dep (indicatif); not in server binary; blocked on solana upgrade" },
+]
+
+# ---------------------------------------------------------------------------
+# Sources
+# ---------------------------------------------------------------------------
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

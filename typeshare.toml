@@ -1,0 +1,5 @@
+[typescript.type_mappings]
+"i64" = "number"
+"u64" = "number"
+"usize" = "number"
+"FactorRole" = "string"
