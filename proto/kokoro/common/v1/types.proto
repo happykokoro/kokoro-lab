@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package kokoro.common.v1;
+
+option java_multiple_files = true;
+
+// Direction of a trading signal.
+enum Direction {
+  DIRECTION_UNSPECIFIED = 0;
+  DIRECTION_BUY = 1;
+  DIRECTION_SELL = 2;
+  DIRECTION_HOLD = 3;
+}
+
+// Role of a factor in signal composition.
+enum FactorRole {
+  FACTOR_ROLE_UNSPECIFIED = 0;
+  FACTOR_ROLE_PRIMARY = 1;
+  FACTOR_ROLE_CONFIRMATION = 2;
+  FACTOR_ROLE_FILTER = 3;
+  FACTOR_ROLE_OBSERVER = 4;
+}
+
+// A single horizon prediction (price + bounds at a future time).
+message HorizonPrediction {
+  uint64 horizon_secs = 1;
+  double predicted_price = 2;
+  double lower_bound = 3;
+  double upper_bound = 4;
+}
+
+// Output of a single factor.
+message AlphaSignal {
+  string factor_name = 1;
+  string token_mint = 2;
+  Direction direction = 3;
+  double confidence = 4;
+  string metadata_json = 5;        // JSON-encoded metadata
+  int64 timestamp_ms = 6;
+  uint64 ttl_seconds = 7;
+  optional double predicted_price = 8;
+  optional uint64 prediction_horizon_secs = 9;
+  optional double prediction_lower_bound = 10;
+  optional double prediction_upper_bound = 11;
+  repeated HorizonPrediction predictions = 12;
+}
+
+// Output of the composition pipeline.
+message ComposedSignal {
+  string token_mint = 1;
+  Direction direction = 2;
+  double confidence = 3;
+  repeated string contributing_factors = 4;
+  optional string vetoed_by = 5;
+  int64 timestamp_ms = 6;
+  repeated HorizonPrediction predictions = 7;
+}
+
+// Per-factor configuration from strategy TOML.
+message FactorConfig {
+  string name = 1;
+  bool enabled = 2;
+  repeated string scope = 3;
+  FactorRole role = 4;
+  double weight = 5;
+  uint64 ttl_seconds = 6;
+  optional uint32 circuit_breaker_consecutive_losses = 7;
+  optional double risk_budget_pct = 8;
+  string params_json = 9;         // JSON-encoded factor params
+}
+
+// Risk management configuration.
+message RiskConfig {
+  uint32 max_open_positions = 1;
+  double max_position_size_sol = 2;
+  double stop_loss_pct = 3;
+  double take_profit_pct = 4;
+  double max_exposure_per_token_pct = 5;
+  uint32 max_trades_per_hour = 6;
+  double min_confidence_override = 7;
+  bool auto_execute = 8;
+  int64 approval_ttl_secs = 9;
+  string denomination = 10;       // e.g. "SOL", "USDC"
+}
+
+// Composition pipeline configuration.
+message CompositionConfig {
+  bool require_primary = 1;
+  double amplification_cap = 2;
+  double correlation_warning_threshold = 3;
+}
+
+// A trading position.
+message Position {
+  string id = 1;
+  string token_mint = 2;
+  optional string token_symbol = 3;
+  Direction direction = 4;
+  double entry_price = 5;
+  double current_price = 6;
+  double size_sol = 7;
+  double token_amount = 8;
+  double unrealized_pnl = 9;
+  double pnl_pct = 10;
+  int64 entry_timestamp_ms = 11;
+  string source_signal_id = 12;
+  double stop_loss_pct = 13;
+  double take_profit_pct = 14;
+  string status = 15;             // "open", "closed", "stopped"
+}

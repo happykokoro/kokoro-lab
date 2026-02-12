@@ -1,0 +1,157 @@
+syntax = "proto3";
+
+package kokoro.lab.v1;
+
+option java_multiple_files = true;
+
+import "kokoro/common/v1/types.proto";
+import "kokoro/common/v1/events.proto";
+import "kokoro/artifact/v1/artifact.proto";
+
+// Lab gRPC service — research, backtesting, strategy development.
+service LabService {
+  // Query current composed signals.
+  rpc GetSignals(GetSignalsRequest) returns (GetSignalsResponse);
+
+  // Query open positions.
+  rpc GetPositions(GetPositionsRequest) returns (GetPositionsResponse);
+
+  // Query factor configurations and status.
+  rpc GetFactors(GetFactorsRequest) returns (GetFactorsResponse);
+
+  // Query prediction results.
+  rpc GetPredictions(GetPredictionsRequest) returns (GetPredictionsResponse);
+
+  // Server-streaming: real-time signal updates.
+  rpc StreamSignals(StreamSignalsRequest) returns (stream kokoro.common.v1.ComposedSignal);
+
+  // Export current strategy as a deployable artifact.
+  rpc ExportArtifact(ExportArtifactRequest) returns (kokoro.artifact.v1.StrategyArtifact);
+
+  // Validate an artifact without deploying.
+  rpc ValidateArtifact(kokoro.artifact.v1.StrategyArtifact) returns (kokoro.artifact.v1.ValidationResult);
+
+  // Run a backtest with historical or synthetic data.
+  rpc RunBacktest(RunBacktestRequest) returns (RunBacktestResponse);
+
+  // Upload market data for replay/backtest.
+  rpc UploadData(stream UploadDataChunk) returns (UploadDataResponse);
+
+  // Hot-reload strategy configuration.
+  rpc ReloadStrategy(ReloadStrategyRequest) returns (ReloadStrategyResponse);
+
+  // Get full pipeline diagnostics.
+  rpc GetDiagnostics(GetDiagnosticsRequest) returns (GetDiagnosticsResponse);
+}
+
+message GetSignalsRequest {
+  optional string token_mint = 1;
+  optional uint32 limit = 2;
+}
+
+message GetSignalsResponse {
+  repeated kokoro.common.v1.ComposedSignal signals = 1;
+}
+
+message GetPositionsRequest {
+  optional string status_filter = 1;  // "open", "closed", "all"
+}
+
+message GetPositionsResponse {
+  repeated kokoro.common.v1.Position positions = 1;
+}
+
+message GetFactorsRequest {}
+
+message GetFactorsResponse {
+  repeated FactorStatus factors = 1;
+}
+
+message FactorStatus {
+  kokoro.common.v1.FactorConfig config = 1;
+  bool warmup_complete = 2;
+  uint64 signals_produced = 3;
+  optional double last_confidence = 4;
+  int64 last_signal_timestamp_ms = 5;
+}
+
+message GetPredictionsRequest {
+  optional string token_mint = 1;
+  optional uint64 horizon_secs = 2;
+}
+
+message GetPredictionsResponse {
+  repeated PredictionResult results = 1;
+}
+
+message PredictionResult {
+  string token_mint = 1;
+  string factor_name = 2;
+  uint64 horizon_secs = 3;
+  double predicted_price = 4;
+  double actual_price = 5;
+  double error_pct = 6;
+  int64 timestamp_ms = 7;
+  bool direction_correct = 8;
+}
+
+message StreamSignalsRequest {
+  optional string token_mint = 1;
+}
+
+message ExportArtifactRequest {}
+
+message RunBacktestRequest {
+  string scenario = 1;              // "crash", "ramp", "sideways", "custom"
+  optional uint32 steps = 2;
+  optional string token_mint = 3;
+  optional string data_file = 4;    // path to JSONL replay file
+}
+
+message RunBacktestResponse {
+  uint32 total_trades = 1;
+  double total_pnl = 2;
+  double win_rate = 3;
+  double max_drawdown = 4;
+  double sharpe_ratio = 5;
+  repeated BacktestTrade trades = 6;
+}
+
+message BacktestTrade {
+  string token_mint = 1;
+  kokoro.common.v1.Direction direction = 2;
+  double entry_price = 3;
+  double exit_price = 4;
+  double pnl = 5;
+  int64 entry_timestamp_ms = 6;
+  int64 exit_timestamp_ms = 7;
+}
+
+message UploadDataChunk {
+  bytes data = 1;
+  string filename = 2;
+  bool is_last = 3;
+}
+
+message UploadDataResponse {
+  uint64 events_parsed = 1;
+  string data_id = 2;
+}
+
+message ReloadStrategyRequest {
+  optional string strategy_path = 1;  // path to TOML, or empty for default
+}
+
+message ReloadStrategyResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message GetDiagnosticsRequest {}
+
+message GetDiagnosticsResponse {
+  string filter_state_json = 1;
+  string confidence_json = 2;
+  string predictions_json = 3;
+  string convergence_json = 4;
+}

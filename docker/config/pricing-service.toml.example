@@ -1,0 +1,13 @@
+# Pricing Service Docker Config
+# Copy to pricing-service.toml and fill in your RPC credentials
+
+[redis]
+url = "redis://redis:6379"
+
+[network]
+rpc_url = "YOUR_SOLANA_RPC_URL"
+ws_url = "YOUR_SOLANA_WS_URL"
+
+[server]
+host = "0.0.0.0"
+port = 4002

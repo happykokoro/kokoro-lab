@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package kokoro.engine.v1;
+
+option java_multiple_files = true;
+
+import "kokoro/common/v1/types.proto";
+import "kokoro/artifact/v1/artifact.proto";
+
+// Engine gRPC service — production deployment and bot management.
+service EngineService {
+  // Deploy a strategy artifact as a live bot.
+  rpc DeployBot(DeployBotRequest) returns (DeployBotResponse);
+
+  // Stop a running bot.
+  rpc StopBot(StopBotRequest) returns (StopBotResponse);
+
+  // Get status of a deployed bot.
+  rpc GetBotStatus(GetBotStatusRequest) returns (BotStatusResponse);
+
+  // Server-streaming: real-time position updates.
+  rpc StreamPositions(StreamPositionsRequest) returns (stream kokoro.common.v1.Position);
+
+  // Server-streaming: real-time trade events.
+  rpc StreamTrades(StreamTradesRequest) returns (stream TradeExecution);
+
+  // Health check for the engine cluster.
+  rpc GetClusterHealth(GetClusterHealthRequest) returns (ClusterHealthResponse);
+}
+
+message DeployBotRequest {
+  kokoro.artifact.v1.StrategyArtifact artifact = 1;
+  string bot_name = 2;
+  bool dry_run = 3;                  // validate only, don't deploy
+}
+
+message DeployBotResponse {
+  string bot_id = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message StopBotRequest {
+  string bot_id = 1;
+  bool force = 2;                    // close all positions immediately
+}
+
+message StopBotResponse {
+  bool success = 1;
+  string message = 2;
+  uint32 positions_closed = 3;
+}
+
+message GetBotStatusRequest {
+  string bot_id = 1;
+}
+
+enum BotState {
+  BOT_STATE_UNSPECIFIED = 0;
+  BOT_STATE_STARTING = 1;
+  BOT_STATE_RUNNING = 2;
+  BOT_STATE_PAUSED = 3;
+  BOT_STATE_STOPPING = 4;
+  BOT_STATE_STOPPED = 5;
+  BOT_STATE_ERROR = 6;
+}
+
+message BotStatusResponse {
+  string bot_id = 1;
+  string bot_name = 2;
+  BotState state = 3;
+  int64 started_at_ms = 4;
+  uint64 uptime_secs = 5;
+  uint32 open_positions = 6;
+  double total_pnl = 7;
+  uint32 trades_executed = 8;
+  string artifact_version = 9;
+}
+
+message StreamPositionsRequest {
+  optional string bot_id = 1;
+}
+
+message StreamTradesRequest {
+  optional string bot_id = 1;
+}
+
+message TradeExecution {
+  string trade_id = 1;
+  string bot_id = 2;
+  string token_mint = 3;
+  kokoro.common.v1.Direction direction = 4;
+  double price = 5;
+  double size_sol = 6;
+  double fee_sol = 7;
+  string signature = 8;             // on-chain tx signature
+  int64 timestamp_ms = 9;
+  string status = 10;               // "confirmed", "failed", "pending"
+}
+
+message GetClusterHealthRequest {}
+
+message ClusterHealthResponse {
+  bool healthy = 1;
+  uint32 active_bots = 2;
+  uint32 total_positions = 3;
+  double total_aum_sol = 4;
+  int64 last_heartbeat_ms = 5;
+  map<string, string> node_status = 6;
+}

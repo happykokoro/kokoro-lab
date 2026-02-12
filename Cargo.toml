@@ -1,3 +1,154 @@
+[package]
+name = "kokoro-lab"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license.workspace = true
+
+# Run fast tests:   cargo test --workspace
+# Run all tests:    cargo test --workspace -F signal-core/slow-tests -F prediction/slow-tests -F backtest-engine/slow-tests
+
 [workspace]
 resolver = "2"
-members = []
+members = [
+    # Proto definitions + codegen
+    "crates/proto",
+    # CIL crates (pure business logic)
+    "crates/factor-core",
+    "crates/blackboard",
+    "crates/event-store",
+    "crates/pipeline",
+    "crates/composer",
+    "crates/correlation",
+    "crates/attribution",
+    "crates/decision-trace",
+    "crates/risk",
+    "crates/portfolio",
+    "crates/positions",
+    "crates/universe",
+    "crates/factor-order-flow",
+    "crates/factor-cluster-activity",
+    "crates/factor-depth-quality",
+    "crates/factor-price-trend",
+    "crates/execution",
+    "crates/exec-paper",
+    "crates/factor-swap-momentum",
+    "crates/dsp-filters",
+    "crates/market-detectors",
+    "crates/signal-generator",
+    "crates/signal-core",
+    "crates/factor-enhanced",
+    "crates/factor-regime",
+    "crates/factor-ai",
+    "crates/arbitrage",
+    "crates/prediction",
+    "crates/amm-math",
+    "crates/factor-hawkes",
+    "crates/factor-amm-state",
+    "crates/factor-registry",
+    "crates/artifact",
+    "crates/data-source",
+    "crates/signal-store",
+    "crates/pipeline-runner",
+    "crates/rebalance",
+    "crates/backtest-engine",
+    "crates/portfolio-orchestrator",
+    "crates/mev-strategies",
+    "crates/copilot",
+    "crates/onchain-intel",
+    "crates/factor-whale-flow",
+    "crates/factor-smart-money",
+    "crates/chain-adapter",
+    "crates/evm-adapter",
+    "crates/db",
+    "crates/factor-sdk",
+    "crates/factor-wasm",
+    "crates/factor-consensus",
+    # Quantitative core (Phase 7)
+    "crates/quant-core",
+    # Traditional Finance (Phase 8)
+    "crates/equity-data",
+    "crates/exec-alpaca",
+    "crates/factor-equity",
+    "crates/options-data",
+    "crates/factor-options",
+    "crates/exec-ib",
+    "crates/exec-options",
+    "crates/forex-data",
+    "crates/factor-forex",
+    # Social Sentiment (Phase 5.8)
+    "crates/social-sentiment",
+    "crates/factor-social",
+    # Applications
+    "apps/lab",
+    "apps/engine",
+    # Services (I/O adapters)
+    "services/shared-types",
+    "services/shared",
+    # wallet-monitor and pricing-service extracted to standalone repos:
+    # https://github.com/your-org/kokoro-wallet-monitor
+    # https://github.com/your-org/kokoro-pricing-service
+]
+
+[workspace.package]
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
+
+# Share dependency versions across workspace
+[workspace.dependencies]
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+axum = { version = "0.8", features = ["ws", "multipart"] }
+tower-http = { version = "0.6", features = ["cors"] }
+reqwest = { version = "0.12", features = ["json"] }
+redis = { version = "1.1", features = ["tokio-comp", "streams"] }
+dashmap = "6"
+rusqlite = { version = "0.34", features = ["bundled"] }
+dotenvy = "0.15"
+base64 = "0.22"
+clap = { version = "4", features = ["derive"] }
+prost = "0.13"
+tonic = "0.13"
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "chrono", "uuid"] }
+statrs = "0.18"
+nalgebra = "0.34"
+good_lp = { version = "1.8", default-features = false, features = ["minilp"] }
+rand = "0.8"
+async-trait = "0.1"
+futures = "0.3"
+
+[dev-dependencies]
+factor-core = { path = "crates/factor-core" }
+blackboard = { path = "crates/blackboard" }
+pipeline = { path = "crates/pipeline" }
+composer = { path = "crates/composer" }
+risk = { path = "crates/risk" }
+factor-swap-momentum = { path = "crates/factor-swap-momentum" }
+factor-price-trend = { path = "crates/factor-price-trend" }
+factor-order-flow = { path = "crates/factor-order-flow" }
+factor-cluster-activity = { path = "crates/factor-cluster-activity" }
+factor-depth-quality = { path = "crates/factor-depth-quality" }
+factor-enhanced = { path = "crates/factor-enhanced" }
+factor-hawkes = { path = "crates/factor-hawkes" }
+factor-amm-state = { path = "crates/factor-amm-state" }
+copilot = { path = "crates/copilot" }
+onchain-intel = { path = "crates/onchain-intel" }
+factor-whale-flow = { path = "crates/factor-whale-flow" }
+factor-smart-money = { path = "crates/factor-smart-money" }
+chain-adapter = { path = "crates/chain-adapter" }
+evm-adapter = { path = "crates/evm-adapter" }
+shared = { path = "services/shared" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+tokio = { workspace = true }
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "pipeline_bench"
+harness = false

@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package kokoro.artifact.v1;
+
+option java_multiple_files = true;
+
+import "kokoro/common/v1/types.proto";
+
+// A frozen, versioned strategy configuration that can be deployed to the engine.
+message StrategyArtifact {
+  string version = 1;
+  string name = 2;
+  string description = 3;
+  int64 created_at_ms = 4;
+  bytes checksum = 5;               // SHA-256 of serialized config
+
+  PipelineConfig pipeline = 10;
+  kokoro.common.v1.RiskConfig risk = 11;
+  kokoro.common.v1.CompositionConfig composition = 12;
+  ExecutionConfig execution = 13;
+
+  map<string, string> metadata = 20;
+}
+
+// Factor pipeline configuration.
+message PipelineConfig {
+  repeated kokoro.common.v1.FactorConfig factors = 1;
+  uint32 pipeline_tick_ms = 2;       // Processing interval
+  uint32 max_parallel_factors = 3;
+}
+
+// Execution layer configuration.
+message ExecutionConfig {
+  string executor_type = 1;          // "paper", "jupiter", "custom"
+  double slippage_bps = 2;
+  double max_retry_attempts = 3;
+  uint32 timeout_ms = 4;
+  string priority_fee_strategy = 5;  // "dynamic", "fixed", "none"
+  uint64 fixed_priority_fee = 6;     // lamports, if fixed
+}
+
+// Validation result for an artifact.
+message ValidationResult {
+  bool valid = 1;
+  repeated string errors = 2;
+  repeated string warnings = 3;
+}

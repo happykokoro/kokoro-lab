@@ -1,0 +1,191 @@
+syntax = "proto3";
+
+package kokoro.common.v1;
+
+option java_multiple_files = true;
+
+// Unified market event envelope. All data sources produce these.
+message MarketEvent {
+  string source = 1;             // "solana-rpc", "binance", "polymarket", "csv-upload"
+  string asset = 2;              // "SOL/USD", "BTC/USDT", "WILL_X_WIN", "AAPL"
+  int64 timestamp_ms = 3;
+  string asset_class = 4;        // "crypto_dex", "crypto_cex", "prediction_market", "equity"
+
+  oneof payload {
+    PriceUpdate price = 10;
+    SwapEvent swap = 11;
+    TradeEvent trade = 12;
+    OrderbookSnapshot orderbook = 13;
+    OfiSummary ofi = 14;
+    ClusterSignal cluster = 15;
+    PoolState pool = 16;
+    PredictionMarketUpdate prediction = 17;
+    EquityBar equity_bar = 18;
+    TokenDiscoveryEvent discovery = 19;
+    SentimentUpdate sentiment = 20;
+    ArbOpportunity arb = 21;
+    bytes custom = 100;
+  }
+}
+
+// Real-time price update (DEX or CEX).
+message PriceUpdate {
+  double price = 1;
+  double volume_24h = 2;
+  string dex = 3;               // "jupiter", "raydium", "orca", "binance"
+  double bid = 4;
+  double ask = 5;
+  double liquidity = 6;
+  double depth_score = 7;       // 0–1, depth quality score
+  double bid_ask_ratio = 8;     // >1 = buying pressure
+  uint32 slippage_1sol_bps = 9; // slippage at 1 SOL trade (basis points)
+}
+
+// DEX swap event (on-chain).
+message SwapEvent {
+  string signature = 1;
+  string wallet = 2;
+  string token_in = 3;
+  string token_out = 4;
+  double amount_in = 5;
+  double amount_out = 6;
+  double price = 7;
+  string dex = 8;
+  string pool_address = 9;
+  string wallet_nickname = 10;
+  string action = 11;           // "Buy", "Sell"
+  string token_in_symbol = 12;
+  uint32 token_in_decimals = 13;
+  string token_out_symbol = 14;
+  uint32 token_out_decimals = 15;
+}
+
+// CEX trade event.
+message TradeEvent {
+  string trade_id = 1;
+  double price = 2;
+  double quantity = 3;
+  bool is_buyer_maker = 4;
+  string exchange = 5;
+}
+
+// Orderbook snapshot.
+message OrderbookSnapshot {
+  repeated PriceLevel bids = 1;
+  repeated PriceLevel asks = 2;
+  string exchange = 3;
+  int64 sequence = 4;
+}
+
+message PriceLevel {
+  double price = 1;
+  double quantity = 2;
+}
+
+// Order flow imbalance summary.
+message OfiSummary {
+  double buy_volume = 1;
+  double sell_volume = 2;
+  double net_flow = 3;
+  double imbalance_ratio = 4;
+  uint32 window_secs = 5;
+  uint32 trade_count = 6;
+  double ofi_1m = 7;
+  double ofi_5m = 8;
+  double ofi_15m = 9;
+  double normalized_ofi = 10;
+  string ofi_trend = 11;        // "Accelerating", "Steady", "Decelerating"
+  string pressure = 12;         // "StrongBuy", "MildBuy", "Neutral", "MildSell", "StrongSell"
+}
+
+// Coordinated wallet cluster signal.
+message ClusterSignal {
+  string cluster_id = 1;
+  repeated string wallets = 2;
+  string action = 3;            // "coordinated_buy", "coordinated_sell"
+  double total_volume = 4;
+  double confidence = 5;
+  uint32 participating_wallets = 6;
+}
+
+// AMM pool state snapshot.
+message PoolState {
+  string pool_address = 1;
+  string token_a = 2;
+  string token_b = 3;
+  double reserve_a = 4;
+  double reserve_b = 5;
+  double fee_rate = 6;
+  double tvl = 7;
+  string amm_type = 8;          // "constant_product", "concentrated", "stable"
+  int32 current_tick = 9;
+  double sqrt_price = 10;
+  string dex = 11;
+  repeated TickLevel tick_data = 12;
+}
+
+// Single tick level in a concentrated liquidity pool.
+message TickLevel {
+  int32 tick = 1;
+  double liquidity = 2;
+}
+
+// Prediction market update (e.g. Polymarket).
+message PredictionMarketUpdate {
+  string market_id = 1;
+  string question = 2;
+  double yes_price = 3;
+  double no_price = 4;
+  double volume_24h = 5;
+  double liquidity = 6;
+  int64 end_date_ms = 7;
+  string condition_id = 8;
+  repeated string outcomes = 9;
+  repeated double outcome_prices = 10;
+  bool closed = 11;
+}
+
+// Traditional equity bar (OHLCV).
+message EquityBar {
+  double open = 1;
+  double high = 2;
+  double low = 3;
+  double close = 4;
+  double volume = 5;
+  uint32 interval_secs = 6;     // 60, 300, 3600, etc.
+  double vwap = 7;
+}
+
+// New token discovered on-chain.
+message TokenDiscoveryEvent {
+  string token_mint = 1;
+  string symbol = 2;
+  string source = 3;            // "smart_money_swap", "multi_wallet_cluster", "arbitrage_scanner", "manual_api"
+  string discovered_by_wallet = 4;
+  double liquidity_usd = 5;
+  int64 timestamp = 6;
+}
+
+// Social media sentiment update.
+message SentimentUpdate {
+  double positive_ratio = 1;
+  double negative_ratio = 2;
+  double neutral_ratio = 3;
+  uint64 message_volume = 4;
+  double velocity = 5;
+  string source = 6;            // "twitter", "discord", "telegram", "aggregated"
+  int64 timestamp = 7;
+}
+
+// Arbitrage opportunity detected.
+message ArbOpportunity {
+  string opportunity_id = 1;
+  string source_type = 2;       // "signal", "arbitrage", "liquidation"
+  double profit_estimate = 3;
+  double confidence = 4;
+  string token_mint = 5;
+  string action = 6;            // "Buy", "Sell", "Hold"
+  double urgency = 7;
+  int64 created_at = 8;
+  int64 expires_at = 9;
+}

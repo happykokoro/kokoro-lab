@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package kokoro.payment.v1;
+
+import "kokoro/platform/v1/billing.proto";
+
+option java_multiple_files = true;
+
+// Duration options for subscriptions.
+enum SubscriptionDuration {
+  DURATION_UNSPECIFIED = 0;
+  DURATION_30_DAYS = 1;
+  DURATION_90_DAYS = 2;
+  DURATION_365_DAYS = 3;
+}
+
+// Payment order status lifecycle.
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_DETECTED = 2;
+  PAYMENT_STATUS_CONFIRMED = 3;
+  PAYMENT_STATUS_ACTIVATED = 4;
+  PAYMENT_STATUS_EXPIRED = 5;
+  PAYMENT_STATUS_FAILED = 6;
+}
+
+enum PaymentType {
+  PAYMENT_TYPE_UNSPECIFIED = 0;
+  PAYMENT_TYPE_SELF = 1;
+  PAYMENT_TYPE_GIFT = 2;
+}
+
+// A payment order representing a USDC payment intent.
+message PaymentOrder {
+  string id = 1;
+  string user_id = 2;
+  kokoro.platform.v1.Tier tier = 3;
+  SubscriptionDuration duration = 4;
+  uint64 amount_usdc_micro = 5;
+  PaymentType payment_type = 6;
+  PaymentStatus status = 7;
+  string memo_reference = 8;
+  string vault_address = 9;
+  optional string tx_signature = 10;
+  optional string sender_wallet = 11;
+  optional string activation_code = 12;
+  int64 created_at_ms = 13;
+  int64 expires_at_ms = 14;
+}
+
+// An activation code.
+message ActivationCode {
+  string id = 1;
+  string code = 2;
+  kokoro.platform.v1.Tier tier = 3;
+  SubscriptionDuration duration = 4;
+  string status = 5;
+  optional string redeemed_by_user_id = 6;
+  int64 created_at_ms = 7;
+  int64 expires_at_ms = 8;
+}
+
+// --- RPC Service ---
+
+service PaymentService {
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+  rpc GetOrderStatus(GetOrderStatusRequest) returns (GetOrderStatusResponse);
+  rpc RedeemCode(RedeemCodeRequest) returns (RedeemCodeResponse);
+  rpc GenerateCodes(GenerateCodesRequest) returns (GenerateCodesResponse);
+}
+
+message CreateOrderRequest {
+  string user_id = 1;
+  kokoro.platform.v1.Tier tier = 2;
+  SubscriptionDuration duration = 3;
+  PaymentType payment_type = 4;
+  string sender_wallet = 5;
+}
+
+message CreateOrderResponse {
+  PaymentOrder order = 1;
+}
+
+message GetOrderStatusRequest {
+  string order_id = 1;
+}
+
+message GetOrderStatusResponse {
+  PaymentOrder order = 1;
+}
+
+message RedeemCodeRequest {
+  string user_id = 1;
+  string code = 2;
+}
+
+message RedeemCodeResponse {
+  bool success = 1;
+  string message = 2;
+  kokoro.platform.v1.Tier activated_tier = 3;
+  int64 period_end_ms = 4;
+}
+
+message GenerateCodesRequest {
+  kokoro.platform.v1.Tier tier = 1;
+  SubscriptionDuration duration = 2;
+  uint32 count = 3;
+  string reason = 4;
+}
+
+message GenerateCodesResponse {
+  repeated ActivationCode codes = 1;
+}

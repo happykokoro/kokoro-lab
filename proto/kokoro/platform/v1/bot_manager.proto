@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package kokoro.platform.v1;
+
+option java_multiple_files = true;
+
+import "kokoro/engine/v1/engine_service.proto";
+import "kokoro/artifact/v1/artifact.proto";
+
+// Bot management for multi-tenant platform.
+service BotManagerService {
+  rpc ListBots(ListBotsRequest) returns (ListBotsResponse);
+  rpc DeployBot(PlatformDeployBotRequest) returns (PlatformDeployBotResponse);
+  rpc StopBot(PlatformStopBotRequest) returns (PlatformStopBotResponse);
+  rpc GetBotHealth(GetBotHealthRequest) returns (GetBotHealthResponse);
+}
+
+// Bot representation at the platform level.
+message Bot {
+  string bot_id = 1;
+  string user_id = 2;
+  string name = 3;
+  kokoro.engine.v1.BotState state = 4;
+  string artifact_version = 5;
+  int64 created_at_ms = 6;
+  int64 last_active_ms = 7;
+  double total_pnl = 8;
+  uint32 open_positions = 9;
+}
+
+message ListBotsRequest {
+  optional string user_id = 1;
+  optional string state_filter = 2;  // "running", "stopped", "all"
+}
+
+message ListBotsResponse {
+  repeated Bot bots = 1;
+}
+
+message PlatformDeployBotRequest {
+  string user_id = 1;
+  string bot_name = 2;
+  kokoro.artifact.v1.StrategyArtifact artifact = 3;
+}
+
+message PlatformDeployBotResponse {
+  string bot_id = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+message PlatformStopBotRequest {
+  string user_id = 1;
+  string bot_id = 2;
+  bool force = 3;
+}
+
+message PlatformStopBotResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message GetBotHealthRequest {
+  string bot_id = 1;
+}
+
+message GetBotHealthResponse {
+  string bot_id = 1;
+  kokoro.engine.v1.BotState state = 2;
+  uint64 uptime_secs = 3;
+  double cpu_usage_pct = 4;
+  uint64 memory_mb = 5;
+  int64 last_heartbeat_ms = 6;
+  bool healthy = 7;
+}

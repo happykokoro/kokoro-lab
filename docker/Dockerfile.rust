@@ -1,0 +1,121 @@
+# syntax=docker/dockerfile:1
+# ============================================================
+# Multi-stage Dockerfile for all Rust binaries
+# Build: single cargo build --release produces all binaries
+# Runtime: one lightweight stage per service
+#
+# Requires Docker BuildKit (DOCKER_BUILDKIT=1).
+# Cache mounts persist cargo registry + target dir across builds,
+# reducing incremental rebuilds from ~20min to ~1-3min.
+#
+# Usage:
+#   docker build --target lab -f docker/Dockerfile.rust .
+#   docker build --target engine -f docker/Dockerfile.rust .
+#   docker build --target platform -f docker/Dockerfile.rust .
+#   docker build --target payment-service -f docker/Dockerfile.rust .
+#
+# NOTE: wallet-monitor and pricing-service have been extracted to standalone repos.
+# See docker-compose.commercial.yml for their container images.
+# ============================================================
+
+# --------------- Stage 1: Build all binaries -----------------
+FROM rust:slim-bookworm AS builder
+
+RUN apt-get update && \
+    apt-get install -y pkg-config libssl-dev protobuf-compiler && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy manifests first for layer caching
+COPY Cargo.toml Cargo.lock ./
+
+# Copy all workspace members
+COPY crates/ crates/
+COPY apps/ apps/
+COPY services/ services/
+COPY src/ src/
+COPY benches/ benches/
+COPY proto/ proto/
+
+# Build with persistent cache mounts for cargo registry and target dir.
+# Binaries must be copied out of the cache mount (it's unmounted after RUN).
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/app/target \
+    cargo build --release --workspace && \
+    mkdir -p /app/bin && \
+    cp /app/target/release/lab \
+       /app/target/release/engine \
+       /app/target/release/platform \
+       /app/target/release/payment-service \
+       /app/bin/
+
+# --------------- Stage 2: Lab runtime -----------------------
+FROM debian:bookworm-slim AS lab
+
+RUN apt-get update && \
+    apt-get install -y ca-certificates curl && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /app/bin/lab /usr/local/bin/lab
+COPY strategies/ /app/strategies/
+
+# If real strategy TOML is gitignored, fall back to .example for CI/Docker builds
+RUN for f in /app/strategies/lab/*.toml.example; do \
+      target="${f%.example}"; \
+      [ -f "$target" ] || cp "$f" "$target"; \
+    done; \
+    mkdir -p /app/data
+
+WORKDIR /app
+EXPOSE 4100
+CMD ["lab"]
+
+# --------------- Stage 3: Engine runtime --------------------
+FROM debian:bookworm-slim AS engine
+
+RUN apt-get update && \
+    apt-get install -y ca-certificates curl && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /app/bin/engine /usr/local/bin/engine
+COPY strategies/ /app/strategies/
+
+# If real strategy TOML is gitignored, fall back to .example for CI/Docker builds
+RUN for f in /app/strategies/lab/*.toml.example; do \
+      target="${f%.example}"; \
+      [ -f "$target" ] || cp "$f" "$target"; \
+    done; true
+
+WORKDIR /app
+EXPOSE 4200
+CMD ["engine"]
+
+# --------------- Stage 4: Platform runtime -------------------
+FROM debian:bookworm-slim AS platform
+
+RUN apt-get update && \
+    apt-get install -y ca-certificates curl && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /app/bin/platform /usr/local/bin/platform
+COPY apps/platform/migrations/ /app/migrations/
+
+WORKDIR /app
+EXPOSE 4000
+CMD ["platform"]
+
+# --------------- Stage 7: Payment Service runtime -----------
+FROM debian:bookworm-slim AS payment-service
+
+RUN apt-get update && \
+    apt-get install -y ca-certificates curl && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /app/bin/payment-service /usr/local/bin/payment-service
+COPY services/payment-service/config.toml /app/config.toml
+
+WORKDIR /app
+EXPOSE 4003
+CMD ["payment-service"]
