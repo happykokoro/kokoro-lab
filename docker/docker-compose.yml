@@ -1,0 +1,309 @@
+services:
+  # ═══════════════════════════════════════════════════════════
+  #  Message Broker — Redis Streams
+  # ═══════════════════════════════════════════════════════════
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --appendfsync everysec --save 900 1 --save 300 10 --save 60 10000 --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  # ═══════════════════════════════════════════════════════════
+  #  Database — PostgreSQL
+  # ═══════════════════════════════════════════════════════════
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-trading}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-trading_system}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trading}"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  # ═══════════════════════════════════════════════════════════
+  #  Microservice: Wallet Monitor (port 4001)
+  # ═══════════════════════════════════════════════════════════
+  wallet-monitor:
+    build:
+      context: ${WALLET_MONITOR_PATH}
+      dockerfile: Dockerfile
+      args:
+        GIT_AUTH_TOKEN: ${GIT_AUTH_TOKEN:-}
+    ports:
+      - "4001:4001"
+    environment:
+      - RUST_LOG=info
+      - REDIS_URL=redis://redis:6379
+      - RPC_URL=${SOLANA_RPC_URL}
+      # Graph Engine (Phase 3)
+      - GRAPH_ENABLED=${GRAPH_ENABLED:-true}
+      - GRAPH_LOUVAIN_INTERVAL=${GRAPH_LOUVAIN_INTERVAL:-3600}
+      - GRAPH_COORDINATION_CHECK=${GRAPH_COORDINATION_CHECK:-300}
+      - GRAPH_MIN_CLUSTER_SIZE=${GRAPH_MIN_CLUSTER_SIZE:-3}
+      - GRAPH_MIN_COORDINATION_SCORE=${GRAPH_MIN_COORDINATION_SCORE:-0.3}
+      - GRAPH_PRUNE_MAX_AGE_DAYS=${GRAPH_PRUNE_MAX_AGE_DAYS:-30}
+      - GRAPH_MAX_NODES=${GRAPH_MAX_NODES:-50000}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════════
+  #  Microservice: Pricing Service (port 4002)
+  # ═══════════════════════════════════════════════════════════
+  pricing-service:
+    build:
+      context: ${PRICING_SERVICE_PATH}
+      dockerfile: Dockerfile
+      args:
+        GIT_AUTH_TOKEN: ${GIT_AUTH_TOKEN:-}
+    # No external port exposure — only accessible within Docker network
+    volumes:
+      - ./config/pricing-service.toml:/app/config.toml:ro
+    expose:
+      - "4002"
+    environment:
+      - RUST_LOG=info
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════════
+  #  Platform Gateway (port 4000) — auth, billing, tier gates
+  # ═══════════════════════════════════════════════════════════
+  platform:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.rust
+      target: platform
+    expose:
+      - "4000"
+    environment:
+      - RUST_LOG=platform=info
+      - PORT=4000
+      - DATABASE_URL=postgres://${POSTGRES_USER:-trading}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-trading_system}
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env}
+      - LAB_GRPC_URL=http://lab:50051
+      - ENGINE_GRPC_URL=http://engine:50052
+      - ENGINE_HTTP_URL=http://engine:4200
+      - PAYMENT_SERVICE_URL=http://payment-service:4003
+      - PAYMENT_SERVICE_INTERNAL_KEY=${PLATFORM_INTERNAL_API_KEY:-}
+      - ADMIN_USER_IDS=${ADMIN_USER_IDS:-}
+      - CORS_ALLOWED_ORIGIN=${CORS_ALLOWED_ORIGIN:-http://localhost:3001}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════════
+  #  Microservice: Payment Service (port 4003)
+  # ═══════════════════════════════════════════════════════════
+  payment-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.rust
+      target: payment-service
+    expose:
+      - "4003"
+    environment:
+      - RUST_LOG=payment_service=info
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgres://${POSTGRES_USER:-trading}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-trading_system}
+      - SOLANA_RPC_URL=${SOLANA_RPC_URL}
+      - USDC_VAULT_ADDRESS=${USDC_VAULT_ADDRESS:-}
+      - USDC_MINT=${USDC_MINT:-EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v}
+      - PLATFORM_URL=http://platform:4000
+      - PLATFORM_INTERNAL_API_KEY=${PLATFORM_INTERNAL_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      platform:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════════
+  #  Lab Application (port 4100)
+  # ═══════════════════════════════════════════════════════════
+  lab:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.rust
+      target: lab
+    ports:
+      - "4100:4100"
+    environment:
+      - RUST_LOG=info
+      - PORT=4100
+      - REDIS_URL=redis://redis:6379
+      - RPC_URL=${SOLANA_RPC_URL}
+      - API_KEY=${API_KEY:-}
+      - POLYMARKET_ENABLED=true
+      - POLYMARKET_MIN_LIQUIDITY=${POLYMARKET_MIN_LIQUIDITY:-1000}
+      - POLYMARKET_SCAN_INTERVAL=${POLYMARKET_SCAN_INTERVAL:-120}
+    volumes:
+      - ./config:/app/config
+    depends_on:
+      redis:
+        condition: service_healthy
+      wallet-monitor:
+        condition: service_healthy
+      pricing-service:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4100/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════════
+  #  Frontend (port 3001)
+  # ═══════════════════════════════════════════════════════════
+  frontend:
+    build:
+      context: ${FRONTEND_PATH}
+      dockerfile: Dockerfile
+      args:
+        BACKEND_URL: http://platform:4000
+    ports:
+      - "${FRONTEND_PORT:-3001}:3001"
+    environment:
+      # NEXT_PUBLIC_ vars are baked into browser JS at build time.
+      # They must point to URLs reachable from the USER'S browser, not Docker-internal.
+      # The frontend's Next.js proxy (/api/*) forwards to BACKEND_URL server-side.
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:4100}
+      - NEXT_PUBLIC_WALLET_MONITOR_URL=${NEXT_PUBLIC_WALLET_MONITOR_URL:-http://localhost:4001}
+      - NEXT_PUBLIC_PRICING_URL=${NEXT_PUBLIC_PRICING_URL:-}
+      - API_KEY=${API_KEY:-}
+      # Server-side proxy targets (Docker-internal, not exposed to browser)
+      - BACKEND_URL=http://lab:4100
+      - AUTH_BACKEND_URL=http://platform:4000
+      # Maintenance mode — set to "true" to show maintenance page
+      - MAINTENANCE_MODE=${MAINTENANCE_MODE:-false}
+      - MAINTENANCE_SECRET=${MAINTENANCE_SECRET:-}
+    depends_on:
+      lab:
+        condition: service_healthy
+      platform:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://localhost:3001/'').then(r=>{process.exit(r.ok?0:1)}).catch(()=>process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # ═══════════════════════════════════════════════════════════
+  #  MCP Server (port 3100)
+  # ═══════════════════════════════════════════════════════════
+  mcp:
+    build:
+      context: ${LAB_MCP_PATH}
+      dockerfile: Dockerfile
+    ports:
+      - "3100:3100"
+    environment:
+      - MCP_TRANSPORT=http
+      - MCP_PORT=3100
+      - LAB_URL=http://lab:4100
+      - PRICING_URL=http://pricing-service:4002
+      - PLATFORM_URL=http://platform:4000
+      - API_KEY=${API_KEY:-}
+      - CORS_ORIGIN=${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+    depends_on:
+      platform:
+        condition: service_healthy
+      lab:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3100/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ═══════════════════════════════════════════════════════════
+  #  Monitoring
+  # ═══════════════════════════════════════════════════════════
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9099}:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ../monitoring/grafana-dashboards:/etc/grafana/provisioning/dashboards/json:ro
+      - ../monitoring/grafana-provisioning/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ../monitoring/grafana-provisioning/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+    ports:
+      - "${GRAFANA_PORT:-3010}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  postgres_data:
+  prometheus_data:
+  grafana_data:

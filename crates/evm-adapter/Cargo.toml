@@ -1,0 +1,12 @@
+[package]
+name = "evm-adapter"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+chain-adapter = { path = "../chain-adapter" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }

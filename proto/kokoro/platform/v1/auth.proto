@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package kokoro.platform.v1;
+
+option java_multiple_files = true;
+
+// Authentication and session management.
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc CreateApiKey(CreateApiKeyRequest) returns (ApiKey);
+  rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
+}
+
+message User {
+  string id = 1;
+  string email = 2;
+  string display_name = 3;
+  string tier = 4;                   // matches billing Tier
+  int64 created_at_ms = 5;
+  bool email_verified = 6;
+}
+
+message Session {
+  string session_id = 1;
+  string user_id = 2;
+  string access_token = 3;
+  string refresh_token = 4;
+  int64 expires_at_ms = 5;
+}
+
+message ApiKey {
+  string id = 1;
+  string user_id = 2;
+  string name = 3;
+  string key_prefix = 4;            // first 8 chars for display
+  repeated string scopes = 5;       // "lab:read", "engine:deploy", etc.
+  int64 created_at_ms = 6;
+  optional int64 expires_at_ms = 7;
+  // Full key only returned on creation
+  optional string key = 8;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  Session session = 1;
+  User user = 2;
+}
+
+message RegisterRequest {
+  string email = 1;
+  string password = 2;
+  string display_name = 3;
+}
+
+message RegisterResponse {
+  User user = 1;
+  Session session = 2;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  Session session = 1;
+}
+
+message LogoutRequest {
+  string session_id = 1;
+}
+
+message LogoutResponse {}
+
+message CreateApiKeyRequest {
+  string name = 1;
+  repeated string scopes = 2;
+  optional int64 expires_at_ms = 3;
+}
+
+message RevokeApiKeyRequest {
+  string key_id = 1;
+}
+
+message RevokeApiKeyResponse {}

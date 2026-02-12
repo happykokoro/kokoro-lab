@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package kokoro.platform.v1;
+
+option java_multiple_files = true;
+
+// Billing tiers.
+enum Tier {
+  TIER_UNSPECIFIED = 0;
+  TIER_FREE = 1;
+  TIER_LEVEL_1 = 2;
+  TIER_LEVEL_2 = 3;
+  TIER_PRO_MAX = 4;
+}
+
+// Tier limits and features.
+message TierLimits {
+  Tier tier = 1;
+  uint32 max_bots = 2;
+  uint32 max_strategies = 3;
+  uint32 max_backtests_per_day = 4;
+  bool live_trading = 5;
+  bool custom_data_sources = 6;
+  uint64 data_retention_days = 7;
+}
+
+// User subscription state.
+message Subscription {
+  string id = 1;
+  string user_id = 2;
+  Tier tier = 3;
+  string status = 4;                // "active", "cancelled", "past_due"
+  int64 current_period_start_ms = 5;
+  int64 current_period_end_ms = 6;
+  optional string stripe_subscription_id = 7;
+}
+
+message CreateCheckoutSessionRequest {
+  Tier tier = 1;
+  string success_url = 2;
+  string cancel_url = 3;
+}
+
+message CreateCheckoutSessionResponse {
+  string checkout_url = 1;
+  string session_id = 2;
+}
+
+message GetSubscriptionRequest {
+  string user_id = 1;
+}
+
+message GetSubscriptionResponse {
+  Subscription subscription = 1;
+  TierLimits limits = 2;
+}
