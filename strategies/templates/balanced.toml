@@ -1,0 +1,52 @@
+# Balanced Strategy Template
+# Multi-factor with confirmation, moderate risk.
+# Suitable for: regular paper trading, moderate-volatility environments.
+
+[metadata]
+name = "balanced-template"
+description = "Balanced: primary + confirmation + filter, moderate risk"
+
+[[factors]]
+name = "swap-momentum"
+enabled = true
+scope = ["SOL/*"]
+role = "primary"
+weight = 1.0
+ttl_seconds = 120
+circuit_breaker_consecutive_losses = 4
+risk_budget_pct = 70
+
+[[factors]]
+name = "order-flow"
+enabled = true
+scope = ["SOL/*"]
+role = "confirmation"
+weight = 0.6
+ttl_seconds = 90
+
+[[factors]]
+name = "depth-quality"
+enabled = true
+scope = []
+role = "filter"
+weight = 1.0
+ttl_seconds = 60
+
+[[factors]]
+name = "price-trend"
+enabled = true
+scope = ["SOL/*"]
+role = "observer"
+weight = 0.3
+ttl_seconds = 120
+
+[composition]
+require_primary = true
+amplification_cap = 1.2
+correlation_warning_threshold = 0.65
+
+[risk]
+max_position_sol = 1.0
+max_open_positions = 4
+stop_loss_pct = -12.0
+take_profit_pct = 40.0

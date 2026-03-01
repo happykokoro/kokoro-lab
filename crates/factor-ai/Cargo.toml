@@ -1,0 +1,16 @@
+[package]
+name = "factor-ai"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+factor-core = { path = "../factor-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+async-trait = "0.1"
+tokio = { workspace = true }
+ndarray = "0.15"
+rand = "0.8"

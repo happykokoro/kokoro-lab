@@ -1,0 +1,12 @@
+[package]
+name = "dsp-filters"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+rustfft = "6.1"
+nalgebra = "0.34"
+rand = "0.8"

@@ -1,0 +1,271 @@
+{
+  "dashboard": {
+    "id": null,
+    "uid": "kokoro-lab-overview",
+    "title": "Kokoro Alpha Lab Overview",
+    "tags": ["kokoro", "alpha-lab", "trading"],
+    "timezone": "browser",
+    "refresh": "10s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Signals Generated (rate)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+        "targets": [
+          {
+            "expr": "rate(signals_generated_total[5m])",
+            "legendFormat": "signals/sec"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Trade Success Rate",
+        "type": "gauge",
+        "gridPos": { "h": 8, "w": 6, "x": 12, "y": 0 },
+        "targets": [
+          {
+            "expr": "profitable_trades_total / (profitable_trades_total + losing_trades_total)",
+            "legendFormat": "win rate"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "yellow", "value": 0.4 },
+                { "color": "green", "value": 0.6 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Active Positions",
+        "type": "stat",
+        "gridPos": { "h": 8, "w": 6, "x": 18, "y": 0 },
+        "targets": [
+          {
+            "expr": "active_positions",
+            "legendFormat": "open"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Signal Pipeline Latency (p99)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.99, rate(signal_generation_duration_seconds_bucket[5m]))",
+            "legendFormat": "p99 latency"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Total PnL (SOL)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+        "targets": [
+          {
+            "expr": "total_pnl_sol",
+            "legendFormat": "cumulative PnL"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Wallets Tracked",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 0, "y": 16 },
+        "targets": [
+          {
+            "expr": "tracked_wallets_total",
+            "legendFormat": "wallets"
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Pending Approvals",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 6, "y": 16 },
+        "targets": [
+          {
+            "expr": "pending_signals",
+            "legendFormat": "pending"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Service Health",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 12, "x": 12, "y": 16 },
+        "targets": [
+          {
+            "expr": "up",
+            "legendFormat": "{{job}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {
+                "type": "value",
+                "options": {
+                  "0": { "text": "DOWN", "color": "red" },
+                  "1": { "text": "UP", "color": "green" }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": 9,
+        "title": "Request Rate by Service",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+        "targets": [
+          {
+            "expr": "sum by (job) (rate(http_requests_total[5m]))",
+            "legendFormat": "{{job}}"
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Error Rate by Service",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+        "targets": [
+          {
+            "expr": "sum by (job) (rate(http_requests_total{status=~\"5..\"}[5m]))",
+            "legendFormat": "{{job}} 5xx"
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "title": "Prediction Accuracy Drift",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
+        "targets": [
+          {
+            "expr": "prediction_directional_accuracy",
+            "legendFormat": "{{factor}} directional accuracy"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "yellow", "value": 0.45 },
+                { "color": "green", "value": 0.55 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 12,
+        "title": "Circuit Breaker State",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 12, "y": 28 },
+        "targets": [
+          {
+            "expr": "circuit_breaker_tripped",
+            "legendFormat": "{{name}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {
+                "type": "value",
+                "options": {
+                  "0": { "text": "OK", "color": "green" },
+                  "1": { "text": "TRIPPED", "color": "red" }
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": 13,
+        "title": "Factor Health Score",
+        "type": "gauge",
+        "gridPos": { "h": 4, "w": 6, "x": 18, "y": 28 },
+        "targets": [
+          {
+            "expr": "factor_health_score",
+            "legendFormat": "{{factor}}"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "steps": [
+                { "color": "red", "value": 0 },
+                { "color": "yellow", "value": 0.5 },
+                { "color": "green", "value": 0.75 }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 14,
+        "title": "Jito Bundle Submission Rate",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 32 },
+        "targets": [
+          {
+            "expr": "rate(engine_jito_bundles_submitted_total[5m])",
+            "legendFormat": "submitted/sec"
+          },
+          {
+            "expr": "rate(engine_jito_bundles_landed_total[5m])",
+            "legendFormat": "landed/sec"
+          },
+          {
+            "expr": "rate(engine_jito_bundles_failed_total[5m])",
+            "legendFormat": "failed/sec"
+          }
+        ]
+      },
+      {
+        "id": 15,
+        "title": "Jito Bundle Latency (p99)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 32 },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.99, rate(engine_jito_bundle_latency_seconds_bucket[5m]))",
+            "legendFormat": "p99 latency"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(engine_jito_bundle_latency_seconds_bucket[5m]))",
+            "legendFormat": "p50 latency"
+          }
+        ]
+      }
+    ],
+    "time": { "from": "now-1h", "to": "now" },
+    "version": 2
+  }
+}

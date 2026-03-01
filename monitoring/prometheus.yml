@@ -1,0 +1,61 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "alert-rules.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # ── Lab (research application) ──────────────────────────────
+  - job_name: "lab"
+    static_configs:
+      - targets: ["lab:4100"]
+    metrics_path: "/api/metrics"
+    scrape_interval: 10s
+
+  # ── Wallet Monitor ──────────────────────────────────────────
+  - job_name: "wallet-monitor"
+    static_configs:
+      - targets: ["wallet-monitor:4001"]
+    metrics_path: "/metrics"
+    scrape_interval: 10s
+
+  # ── Pricing Service ─────────────────────────────────────────
+  - job_name: "pricing-service"
+    static_configs:
+      - targets: ["pricing-service:4002"]
+    metrics_path: "/metrics"
+    scrape_interval: 10s
+
+  # ── Payment Service ─────────────────────────────────────────
+  - job_name: "payment-service"
+    static_configs:
+      - targets: ["payment-service:4003"]
+    metrics_path: "/metrics"
+    scrape_interval: 15s
+
+  # ── Engine (execution) ──────────────────────────────────────
+  - job_name: "engine"
+    static_configs:
+      - targets: ["engine:4200"]
+    metrics_path: "/metrics"
+    scrape_interval: 10s
+
+  # ── Platform (gateway) ─────────────────────────────────────
+  - job_name: "platform"
+    static_configs:
+      - targets: ["platform:4000"]
+    metrics_path: "/metrics"
+    scrape_interval: 15s
+
+  # ── Frontend (Next.js health probe) ─────────────────────────
+  - job_name: "frontend"
+    static_configs:
+      - targets: ["frontend:3001"]
+    metrics_path: "/api/health"
+    scrape_interval: 30s

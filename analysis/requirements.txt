@@ -1,0 +1,21 @@
+# Core data science
+pandas>=2.0
+numpy>=1.24
+scipy>=1.11
+
+# Visualization (from awesome-quant)
+matplotlib>=3.7
+mplfinance>=0.12.10b0
+seaborn>=0.13
+
+# Financial analysis
+ta-lib-bin>=0.4.0  # NOTE: not currently imported — kept for future use
+pandas-ta>=0.3.14b1
+
+# Interactive analysis
+jupyter>=1.0
+ipywidgets>=8.0
+
+# Data handling
+requests>=2.31
+python-dotenv>=1.0

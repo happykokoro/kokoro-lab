@@ -1,0 +1,55 @@
+groups:
+  - name: kokoro_trading_alerts
+    interval: 30s
+    rules:
+      # ── Drawdown ────────────────────────────────────────────────
+      - alert: HighDrawdown
+        expr: total_pnl_sol < -2.0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High drawdown detected"
+          description: 'Total PnL is {{ $value | printf "%.4f" }} SOL, below -2.0 SOL threshold.'
+
+      # ── Circuit Breaker ─────────────────────────────────────────
+      - alert: CircuitBreakerTripped
+        expr: circuit_breaker_tripped == 1
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Circuit breaker tripped: {{ $labels.name }}"
+          description: "Circuit breaker '{{ $labels.name }}' has been triggered. No new trades will be placed until it resets."
+
+      # ── Prediction Accuracy Drift ────────────────────────────────
+      - alert: PredictionAccuracyDrift
+        expr: prediction_directional_accuracy < 0.45
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prediction accuracy drift for factor {{ $labels.factor }}"
+          description: 'Factor ''{{ $labels.factor }}'' directional accuracy is {{ $value | printf "%.2f" }}, below the 0.45 threshold for 5 minutes.'
+
+      # ── Jito Bundle Failure Rate ─────────────────────────────────
+      - alert: JitoBundleHighFailureRate
+        expr: |
+          rate(engine_jito_bundles_failed_total[5m])
+          / (rate(engine_jito_bundles_submitted_total[5m]) + 0.001) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Jito bundle failure rate"
+          description: "More than 50% of Jito bundles are failing over the last 5 minutes."
+
+      # ── Service Down ─────────────────────────────────────────────
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is down"
+          description: "Prometheus target '{{ $labels.job }}' has been unreachable for 1 minute."

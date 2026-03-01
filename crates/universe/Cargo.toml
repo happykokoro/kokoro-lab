@@ -1,0 +1,15 @@
+[package]
+name = "universe"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+shared-types = { path = "../../services/shared-types" }
+factor-core = { path = "../factor-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+dashmap = { workspace = true }

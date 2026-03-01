@@ -1,0 +1,21 @@
+# Lab Service — Devnet Configuration
+#
+# Usage:
+#   STRATEGY_PATH=config/devnet/strategy.toml \
+#   REDIS_URL=redis://127.0.0.1:6379 \
+#   PORT=4000 \
+#   cargo run -p lab
+#
+# Lab loads strategy from STRATEGY_PATH env var (or strategies/lab/solo-swap-test.toml).
+# Redis URL and port are also env-var driven. This file documents the expected
+# devnet settings; pass them as environment variables when running the service.
+
+# ── Notes ────────────────────────────────────────────────────────────
+# Lab reads config from env vars, not a TOML config file.
+# Set these environment variables before starting:
+#
+#   STRATEGY_PATH=config/devnet/strategy.toml
+#   REDIS_URL=redis://127.0.0.1:6379
+#   PORT=4000
+#   EVENT_STORE_PATH=data/devnet-lab-events.jsonl
+#   RUST_LOG=lab=debug,tower_http=info

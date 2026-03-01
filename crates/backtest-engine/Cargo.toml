@@ -1,0 +1,20 @@
+[package]
+name = "backtest-engine"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Backtesting engine with parameter optimization, walk-forward analysis, and Monte Carlo simulation"
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+tracing = { workspace = true }
+rand = "0.8"
+
+[features]
+slow-tests = []
+
+[dev-dependencies]

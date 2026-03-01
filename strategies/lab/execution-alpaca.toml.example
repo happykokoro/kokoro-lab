@@ -1,0 +1,30 @@
+# Alpaca Execution Configuration (Paper Trading)
+# Copy to execution-alpaca.toml and set environment variables:
+#   APCA_API_KEY_ID=your_key
+#   APCA_API_SECRET_KEY=your_secret
+
+[execution]
+backend = "alpaca-paper"
+auto_execute = false
+
+[execution.sizer]
+strategy = "fixed"
+base_amount_sol = 100.0
+min_trade_sol = 10.0
+
+[execution.slippage]
+model = "fixed"
+fixed_bps = 5.0
+max_acceptable_bps = 50
+
+[execution.costs]
+dex_fee_bps = 0.0
+jito_tip_lamports = 0
+priority_fee_lamports = 0
+
+[execution.profitability]
+min_expected_profit_bps = 10.0
+require_positive_ev = true
+
+[execution.retry]
+max_retries = 2
