@@ -1,0 +1,70 @@
+# Devnet Strategy — Conservative Paper Trading
+#
+# This strategy is designed for safe devnet testing:
+#   - Small position sizes (0.1 SOL max)
+#   - High confidence thresholds
+#   - auto_execute = false (paper trading only, no real trades)
+#   - All factors enabled for full pipeline testing
+
+[metadata]
+name = "devnet-conservative-v1"
+description = "Conservative devnet strategy for paper trading — all factors enabled, no auto-execution"
+
+# ── Factors ─────────────────────────────────────────────────────────
+
+[[factors]]
+name = "swap-momentum"
+enabled = true
+scope = ["SOL/*"]
+role = "primary"
+weight = 0.8
+ttl_seconds = 180
+circuit_breaker_consecutive_losses = 3
+risk_budget_pct = 40
+
+[[factors]]
+name = "price-trend"
+enabled = true
+scope = ["SOL/*"]
+role = "confirmation"
+weight = 0.6
+ttl_seconds = 150
+
+[[factors]]
+name = "order-flow"
+enabled = true
+scope = ["SOL/*"]
+role = "confirmation"
+weight = 0.5
+ttl_seconds = 120
+
+[[factors]]
+name = "cluster-activity"
+enabled = true
+scope = ["SOL/*"]
+role = "observer"
+weight = 0.4
+ttl_seconds = 300
+
+[[factors]]
+name = "depth-quality"
+enabled = true
+scope = []
+role = "filter"
+weight = 1.0
+ttl_seconds = 60
+
+# ── Composition ─────────────────────────────────────────────────────
+
+[composition]
+require_primary = true
+amplification_cap = 1.1            # conservative: minimal amplification
+correlation_warning_threshold = 0.6
+
+# ── Risk ────────────────────────────────────────────────────────────
+
+[risk]
+max_position_sol = 0.1             # tiny size for devnet testing
+max_open_positions = 2             # very few concurrent positions
+stop_loss_pct = -10.0              # tight stop loss
+take_profit_pct = 30.0             # modest take profit

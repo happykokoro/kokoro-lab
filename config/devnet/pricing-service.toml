@@ -1,0 +1,74 @@
+# Pricing Service — Devnet Configuration
+#
+# Usage:
+#   cargo run -p pricing-service -- config/devnet/pricing-service.toml
+
+[server]
+host = "0.0.0.0"
+port = 4002
+
+[redis]
+url = "redis://127.0.0.1:6379"
+consumer_group = "pricing-service-devnet"
+
+# Optional: RPC for wallet discovery endpoint
+# NOTE: Use a dedicated RPC for production devnet testing (see wallet-monitor.toml)
+[network]
+rpc_url = "https://api.devnet.solana.com"
+ws_url = "wss://api.devnet.solana.com"
+
+# ── Tracked Tokens ──────────────────────────────────────────────────
+# Core devnet token mints to poll prices for.
+# SOL (native wrapped) and USDC (devnet) are the most liquid on devnet.
+tracked_tokens = [
+    "So11111111111111111111111111111111111111112",   # Wrapped SOL
+]
+poll_interval_secs = 30
+
+# ── Liquidity Depth (Phase 5) ──────────────────────────────────────
+# Jupiter Quote API for slippage estimation.
+# Works on devnet but liquidity is thin — expect high slippage values.
+[depth]
+enabled = true
+jupiter_quote_url = "https://quote-api.jup.ag/v6"
+quote_rate_limit_ms = 200                           # slower rate limit for devnet
+slippage_trade_sizes = [0.1, 0.5, 1.0]              # smaller sizes for devnet
+depth_poll_interval_secs = 120                       # less frequent on devnet
+
+# ── Order Flow Imbalance (Phase 6) ─────────────────────────────────
+[ofi]
+enabled = true
+poll_interval_ms = 2000                              # 2-second snapshots (devnet is slower)
+publish_interval_secs = 10                           # publish every 10s
+active_tokens_refresh_secs = 120                     # refresh every 2min
+max_tracked_tokens = 10                              # fewer tokens on devnet
+use_trade_flow_fallback = true
+
+# ── Market Data Engine (Phase 2) ───────────────────────────────────
+# Pyth oracle prices via Hermes — works the same on devnet.
+[market_engine]
+enabled = true
+pyth_hermes_url = "https://hermes.pyth.network"
+poll_interval_secs = 5                               # slightly slower for devnet
+
+# Core tokens with Pyth price feeds (these work on devnet too)
+[[market_engine.tokens]]
+symbol = "SOL"
+name = "Solana"
+mint = "So11111111111111111111111111111111111111112"
+pyth_id = "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d"
+decimals = 9
+
+[[market_engine.tokens]]
+symbol = "BTC"
+name = "Bitcoin"
+mint = "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh"
+pyth_id = "0xe62df6c8b4a85fe1a67db44dc12de5db330f7ac66b72dc658afedf0f4a415b43"
+decimals = 8
+
+[[market_engine.tokens]]
+symbol = "ETH"
+name = "Ethereum"
+mint = "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs"
+pyth_id = "0xff61491a931112ddf1bd8147cd1b641375f79f5825126d665480874634fd0ace"
+decimals = 8

@@ -1,0 +1,45 @@
+# Equity Strategy Template
+# Momentum + mean-reversion for US equities via Alpaca.
+# Requires: factor-equity feature flag enabled.
+
+[metadata]
+name = "equity-template"
+description = "Equity: momentum primary + mean-reversion confirmation"
+
+[[factors]]
+name = "equity-momentum"
+enabled = true
+scope = []
+role = "primary"
+weight = 1.0
+ttl_seconds = 300
+circuit_breaker_consecutive_losses = 5
+risk_budget_pct = 60
+[factors.params]
+fast_period = 12
+slow_period = 26
+signal_threshold = 0.001
+
+[[factors]]
+name = "equity-mean-reversion"
+enabled = true
+scope = []
+role = "confirmation"
+weight = 0.6
+ttl_seconds = 300
+circuit_breaker_consecutive_losses = 4
+risk_budget_pct = 30
+[factors.params]
+window_size = 20
+num_std_devs = 2.0
+
+[composition]
+require_primary = true
+amplification_cap = 1.2
+correlation_warning_threshold = 0.70
+
+[risk]
+max_position_sol = 0.0
+max_open_positions = 10
+stop_loss_pct = -5.0
+take_profit_pct = 10.0

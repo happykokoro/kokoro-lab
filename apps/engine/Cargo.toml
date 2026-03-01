@@ -1,0 +1,67 @@
+[package]
+name = "engine"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[[bin]]
+name = "engine"
+path = "src/main.rs"
+
+[dependencies]
+# CIL crates
+factor-core = { path = "../../crates/factor-core" }
+blackboard = { path = "../../crates/blackboard" }
+pipeline = { path = "../../crates/pipeline" }
+composer = { path = "../../crates/composer" }
+risk = { path = "../../crates/risk" }
+positions = { path = "../../crates/positions" }
+execution = { path = "../../crates/execution" }
+
+# Execution crates
+exec-ib = { path = "../../crates/exec-ib" }
+exec-alpaca = { path = "../../crates/exec-alpaca" }
+exec-options = { path = "../../crates/exec-options" }
+
+# New crates
+kokoro-proto = { path = "../../crates/proto" }
+artifact = { path = "../../crates/artifact" }
+factor-registry = { path = "../../crates/factor-registry" }
+data-source = { path = "../../crates/data-source" }
+signal-store = { path = "../../crates/signal-store" }
+pipeline-runner = { path = "../../crates/pipeline-runner" }
+attribution = { path = "../../crates/attribution" }
+prediction = { path = "../../crates/prediction" }
+
+# Shared types
+shared = { path = "../../services/shared" }
+
+# Workspace deps
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+axum = { workspace = true }
+tower-http = { workspace = true }
+redis = { workspace = true }
+dashmap = { workspace = true }
+dotenvy = { workspace = true }
+clap = { workspace = true, features = ["env"] }
+tonic = { workspace = true }
+prost = { workspace = true }
+reqwest = { workspace = true }
+base64 = { workspace = true }
+solana-sdk = "2.2"
+solana-client = "2.2"
+bs58 = "0.5"
+bincode = "1"
+shellexpand = "3"
+async-trait = "0.1"
+tokio-stream = "0.1"
+rand = "0.8"
+
+[features]

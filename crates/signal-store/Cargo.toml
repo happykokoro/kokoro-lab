@@ -1,0 +1,9 @@
+[package]
+name = "signal-store"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+factor-core = { path = "../factor-core" }
+dashmap = { workspace = true }

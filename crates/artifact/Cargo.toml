@@ -1,0 +1,24 @@
+[package]
+name = "artifact"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+# CIL crates
+factor-core = { path = "../factor-core" }
+composer = { path = "../composer" }
+kokoro-proto = { path = "../proto" }
+factor-registry = { path = "../factor-registry" }
+
+# Workspace deps
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+chrono = { workspace = true }
+
+# Protobuf
+prost = "0.13"
+
+# Hashing
+sha2 = "0.10"

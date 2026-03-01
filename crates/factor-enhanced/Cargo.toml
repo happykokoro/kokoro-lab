@@ -1,0 +1,20 @@
+[package]
+name = "factor-enhanced"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+factor-core = { path = "../factor-core" }
+signal-core = { path = "../signal-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+rustfft = "6.1"
+nalgebra = "0.34"
+rand = "0.8"
+prediction = { path = "../prediction" }
+
+[dev-dependencies]
+toml = "1.0"

@@ -1,0 +1,10 @@
+[package]
+name = "market-detectors"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+dsp-filters = { path = "../dsp-filters" }
+serde = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,40 @@
+[metadata]
+name = "production-v1"
+description = "Production strategy template — copy to production-v1.toml and tune"
+
+[[factors]]
+name = "swap-momentum"
+enabled = true
+scope = ["SOL/*"]
+role = "primary"
+weight = 1.0
+ttl_seconds = 120
+circuit_breaker_consecutive_losses = 3
+risk_budget_pct = 60
+
+[[factors]]
+name = "order-flow"
+enabled = true
+scope = ["SOL/*"]
+role = "confirmation"
+weight = 0.5
+ttl_seconds = 90
+
+[[factors]]
+name = "depth-quality"
+enabled = true
+scope = []
+role = "filter"
+weight = 1.0
+ttl_seconds = 60
+
+[composition]
+require_primary = true
+amplification_cap = 1.0
+correlation_warning_threshold = 0.7
+
+[risk]
+max_position_sol = 1.0
+max_open_positions = 3
+stop_loss_pct = -10.0
+take_profit_pct = 30.0

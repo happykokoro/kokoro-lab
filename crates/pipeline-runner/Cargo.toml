@@ -1,0 +1,16 @@
+[package]
+name = "pipeline-runner"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+factor-core = { path = "../factor-core" }
+blackboard = { path = "../blackboard" }
+pipeline = { path = "../pipeline" }
+composer = { path = "../composer" }
+risk = { path = "../risk" }
+signal-store = { path = "../signal-store" }
+
+tokio = { workspace = true }
+tracing = { workspace = true }

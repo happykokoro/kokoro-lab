@@ -1,0 +1,62 @@
+[package]
+name = "factor-registry"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+# CIL crates
+factor-core = { path = "../factor-core" }
+pipeline = { path = "../pipeline" }
+composer = { path = "../composer" }
+
+# Factor crates (optional — gated by feature flags)
+factor-swap-momentum = { path = "../factor-swap-momentum", optional = true }
+factor-price-trend = { path = "../factor-price-trend", optional = true }
+factor-order-flow = { path = "../factor-order-flow", optional = true }
+factor-cluster-activity = { path = "../factor-cluster-activity", optional = true }
+factor-depth-quality = { path = "../factor-depth-quality", optional = true }
+factor-enhanced = { path = "../factor-enhanced", optional = true }
+factor-hawkes = { path = "../factor-hawkes", optional = true }
+factor-amm-state = { path = "../factor-amm-state", optional = true }
+factor-regime = { path = "../factor-regime", optional = true }
+factor-ai = { path = "../factor-ai", optional = true }
+factor-consensus = { path = "../factor-consensus", optional = true }
+factor-equity = { path = "../factor-equity", optional = true }
+factor-options = { path = "../factor-options", optional = true }
+factor-forex = { path = "../factor-forex", optional = true }
+factor-social = { path = "../factor-social", optional = true }
+
+# Workspace deps
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true }
+
+[features]
+default = ["all-factors"]
+all-factors = [
+    "factor-swap-momentum", "factor-price-trend", "factor-order-flow",
+    "factor-cluster-activity", "factor-depth-quality", "factor-enhanced",
+    "factor-hawkes", "factor-amm-state", "factor-regime", "factor-ai",
+    "factor-consensus",
+    "factor-equity", "factor-options", "factor-forex",
+    "factor-social",
+]
+core-factors = ["factor-enhanced", "factor-order-flow", "factor-price-trend"]
+minimal = ["factor-enhanced"]
+
+factor-swap-momentum = ["dep:factor-swap-momentum"]
+factor-price-trend = ["dep:factor-price-trend"]
+factor-order-flow = ["dep:factor-order-flow"]
+factor-cluster-activity = ["dep:factor-cluster-activity"]
+factor-depth-quality = ["dep:factor-depth-quality"]
+factor-enhanced = ["dep:factor-enhanced"]
+factor-hawkes = ["dep:factor-hawkes"]
+factor-amm-state = ["dep:factor-amm-state"]
+factor-regime = ["dep:factor-regime"]
+factor-ai = ["dep:factor-ai"]
+factor-consensus = ["dep:factor-consensus"]
+factor-equity = ["dep:factor-equity"]
+factor-options = ["dep:factor-options"]
+factor-forex = ["dep:factor-forex"]
+factor-social = ["dep:factor-social"]

@@ -1,0 +1,36 @@
+# Conservative Strategy Template
+# Low-risk, single-factor approach for new users.
+# Suitable for: learning the system, paper trading, low-volatility environments.
+
+[metadata]
+name = "conservative-template"
+description = "Conservative: single primary factor, tight risk limits"
+
+[[factors]]
+name = "swap-momentum"
+enabled = true
+scope = ["SOL/*"]
+role = "primary"
+weight = 1.0
+ttl_seconds = 120
+circuit_breaker_consecutive_losses = 3
+risk_budget_pct = 100
+
+[[factors]]
+name = "depth-quality"
+enabled = true
+scope = []
+role = "filter"
+weight = 1.0
+ttl_seconds = 60
+
+[composition]
+require_primary = true
+amplification_cap = 1.0
+correlation_warning_threshold = 0.6
+
+[risk]
+max_position_sol = 0.5
+max_open_positions = 2
+stop_loss_pct = -8.0
+take_profit_pct = 25.0

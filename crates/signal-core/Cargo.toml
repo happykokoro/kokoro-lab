@@ -1,0 +1,13 @@
+[package]
+name = "signal-core"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+dsp-filters = { path = "../dsp-filters" }
+market-detectors = { path = "../market-detectors" }
+signal-generator = { path = "../signal-generator" }
+
+[features]
+slow-tests = ["signal-generator/slow-tests"]

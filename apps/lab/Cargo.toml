@@ -1,0 +1,137 @@
+[package]
+name = "lab"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[[bin]]
+name = "lab"
+path = "src/main.rs"
+
+[dependencies]
+# CIL crates
+factor-core = { path = "../../crates/factor-core" }
+blackboard = { path = "../../crates/blackboard" }
+event-store = { path = "../../crates/event-store" }
+pipeline = { path = "../../crates/pipeline" }
+composer = { path = "../../crates/composer" }
+correlation = { path = "../../crates/correlation" }
+attribution = { path = "../../crates/attribution" }
+decision-trace = { path = "../../crates/decision-trace" }
+risk = { path = "../../crates/risk" }
+
+# Factor crates (optional — gated by feature flags)
+factor-swap-momentum = { path = "../../crates/factor-swap-momentum", optional = true }
+factor-price-trend = { path = "../../crates/factor-price-trend", optional = true }
+factor-order-flow = { path = "../../crates/factor-order-flow", optional = true }
+factor-cluster-activity = { path = "../../crates/factor-cluster-activity", optional = true }
+factor-depth-quality = { path = "../../crates/factor-depth-quality", optional = true }
+factor-enhanced = { path = "../../crates/factor-enhanced", optional = true }
+factor-hawkes = { path = "../../crates/factor-hawkes", optional = true }
+factor-amm-state = { path = "../../crates/factor-amm-state", optional = true }
+factor-registry = { path = "../../crates/factor-registry" }
+prediction = { path = "../../crates/prediction" }
+
+# Artifact crate
+artifact = { path = "../../crates/artifact" }
+
+# Rebalance crate
+rebalance = { path = "../../crates/rebalance" }
+
+# Quantitative primitives
+quant-core = { path = "../../crates/quant-core" }
+
+# On-chain intelligence (whale tracking, smart money, token flow, clusters)
+onchain-intel = { path = "../../crates/onchain-intel" }
+
+# Signal processing (feature extraction)
+signal-core = { path = "../../crates/signal-core" }
+
+# Backtest engine (optimizer, walk-forward, Monte Carlo)
+backtest-engine = { path = "../../crates/backtest-engine" }
+
+# Database persistence
+kokoro-db = { path = "../../crates/db" }
+
+# WASM factor runtime
+factor-wasm = { path = "../../crates/factor-wasm" }
+
+# Social consensus factor
+factor-consensus = { path = "../../crates/factor-consensus" }
+
+# AI copilot (trace analysis, factor advisor, strategy generator)
+copilot = { path = "../../crates/copilot" }
+
+# Execution crates
+execution = { path = "../../crates/execution" }
+exec-paper = { path = "../../crates/exec-paper" }
+exec-alpaca = { path = "../../crates/exec-alpaca" }
+exec-ib = { path = "../../crates/exec-ib" }
+exec-options = { path = "../../crates/exec-options" }
+
+# Traditional market data adapters
+equity-data = { path = "../../crates/equity-data" }
+options-data = { path = "../../crates/options-data" }
+
+# Proto + gRPC
+kokoro-proto = { path = "../../crates/proto" }
+prost = "0.13"
+tonic = { workspace = true }
+
+# Data source adapters
+data-source = { path = "../../crates/data-source" }
+
+# Shared pipeline crates
+signal-store = { path = "../../crates/signal-store" }
+pipeline-runner = { path = "../../crates/pipeline-runner" }
+
+# Universe (token lifecycle & profile registry)
+universe = { path = "../../crates/universe" }
+
+# Shared types
+shared = { path = "../../services/shared" }
+
+# Workspace deps
+nalgebra = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+axum = { workspace = true }
+tower = "0.5"
+tower-http = { workspace = true }
+redis = { workspace = true }
+dashmap = { workspace = true }
+dotenvy = { workspace = true }
+clap = { workspace = true }
+async-trait = "0.1"
+futures = "0.3"
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-util = "0.7"
+tempfile = "3"
+toml = "1.0"
+typeshare = "1"
+reqwest = { workspace = true }
+
+[features]
+default = ["all-factors"]
+all-factors = [
+    "factor-swap-momentum", "factor-price-trend", "factor-order-flow",
+    "factor-cluster-activity", "factor-depth-quality", "factor-enhanced",
+    "factor-hawkes", "factor-amm-state",
+]
+core-factors = ["factor-enhanced", "factor-order-flow", "factor-price-trend"]
+minimal = ["factor-enhanced"]
+
+factor-swap-momentum = ["dep:factor-swap-momentum"]
+factor-price-trend = ["dep:factor-price-trend"]
+factor-order-flow = ["dep:factor-order-flow"]
+factor-cluster-activity = ["dep:factor-cluster-activity"]
+factor-depth-quality = ["dep:factor-depth-quality"]
+factor-enhanced = ["dep:factor-enhanced"]
+factor-hawkes = ["dep:factor-hawkes"]
+factor-amm-state = ["dep:factor-amm-state"]

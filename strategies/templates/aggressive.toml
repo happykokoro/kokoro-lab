@@ -1,0 +1,60 @@
+# Aggressive Strategy Template
+# Multi-factor with higher amplification and wider risk limits.
+# Suitable for: experienced users, high-conviction paper trading.
+
+[metadata]
+name = "aggressive-template"
+description = "Aggressive: full factor suite, wider risk limits"
+
+[[factors]]
+name = "swap-momentum"
+enabled = true
+scope = ["SOL/*"]
+role = "primary"
+weight = 1.0
+ttl_seconds = 150
+circuit_breaker_consecutive_losses = 5
+risk_budget_pct = 50
+
+[[factors]]
+name = "order-flow"
+enabled = true
+scope = ["SOL/*"]
+role = "confirmation"
+weight = 0.7
+ttl_seconds = 90
+
+[[factors]]
+name = "price-trend"
+enabled = true
+scope = ["SOL/*"]
+role = "confirmation"
+weight = 0.5
+ttl_seconds = 120
+
+[[factors]]
+name = "depth-quality"
+enabled = true
+scope = []
+role = "filter"
+weight = 1.0
+ttl_seconds = 60
+
+[[factors]]
+name = "cluster-activity"
+enabled = true
+scope = ["SOL/*"]
+role = "observer"
+weight = 0.4
+ttl_seconds = 180
+
+[composition]
+require_primary = true
+amplification_cap = 1.4
+correlation_warning_threshold = 0.75
+
+[risk]
+max_position_sol = 2.0
+max_open_positions = 6
+stop_loss_pct = -18.0
+take_profit_pct = 60.0
