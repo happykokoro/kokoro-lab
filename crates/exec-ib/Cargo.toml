@@ -1,0 +1,18 @@
+[package]
+name = "exec-ib"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+execution = { path = "../execution" }
+factor-core = { path = "../factor-core" }
+anyhow = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true }
+uuid = { workspace = true }
+async-trait = { workspace = true }
+rand = { workspace = true }

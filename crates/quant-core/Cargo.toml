@@ -1,0 +1,18 @@
+[package]
+name = "quant-core"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+chrono = { workspace = true }
+nalgebra = { workspace = true }
+rand = { workspace = true }
+statrs = { workspace = true }
+
+[dev-dependencies]
+approx = "0.5"
+
+[features]
+binomial = []

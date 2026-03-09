@@ -1,0 +1,16 @@
+[package]
+name = "options-data"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+data-source = { path = "../data-source" }
+quant-core = { path = "../quant-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true }
+async-trait = { workspace = true }
+anyhow = { workspace = true }
