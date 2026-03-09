@@ -1,0 +1,47 @@
+[package]
+name = "arbitrage"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+shared = { path = "../../services/shared" }
+amm-math = { path = "../amm-math" }
+
+# Async
+tokio = { version = "1", features = ["full"] }
+
+# HTTP client (for DEX price fetching and Jito/Jupiter execution)
+reqwest = { version = "0.12", features = ["json"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1.0"
+csv = "1"
+
+# Solana
+solana-sdk = "2.2"
+solana-client = "2.2"
+
+# Encoding
+bs58 = "0.5"
+base64 = { workspace = true }
+hex = "0.4"
+
+# Utilities
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+rand = "0.8"
+bincode = "1"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Data structures
+dashmap = "6"
+
+[dev-dependencies]
+tempfile = "3"
