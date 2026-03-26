@@ -1,0 +1,14 @@
+[env]
+# Platform-specific OpenSSL configuration — uncomment your platform:
+#
+# Windows: winget install ShiningLight.OpenSSL.Light
+# OPENSSL_DIR = "C:\\Program Files\\OpenSSL-Win64"
+# OPENSSL_LIB_DIR = "C:\\Program Files\\OpenSSL-Win64\\lib\\VC\\x64\\MD"
+# OPENSSL_INCLUDE_DIR = "C:\\Program Files\\OpenSSL-Win64\\include"
+#
+# macOS: brew install openssl@3
+# OPENSSL_DIR = "/opt/homebrew/opt/openssl@3"
+# OPENSSL_LIB_DIR = "/opt/homebrew/opt/openssl@3/lib"
+# OPENSSL_INCLUDE_DIR = "/opt/homebrew/opt/openssl@3/include"
+#
+# Linux (CI): uses pkg-config + libssl-dev, no config needed
