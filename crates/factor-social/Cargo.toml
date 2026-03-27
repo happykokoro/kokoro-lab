@@ -1,0 +1,15 @@
+[package]
+name = "factor-social"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+factor-core = { path = "../factor-core" }
+social-sentiment = { path = "../social-sentiment" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true }
+anyhow = { workspace = true }
