@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kokoro-lab"
+version = "0.1.0"
+description = "Kokoro Alpha Lab — Python quant engine"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]",
+    "pydantic-settings>=2",
+    "numpy>=2",
+    "scipy>=1.14",
+    "redis>=5",
+    "protobuf>=5",
+    "httpx",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+    "mypy",
+]
+
+[project.scripts]
+kokoro-lab = "kokoro_lab.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kokoro_lab"]
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "I", "W"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
