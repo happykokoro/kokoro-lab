@@ -7,7 +7,7 @@ license.workspace = true
 [dependencies]
 factor-core = { path = "../factor-core" }
 factor-sdk = { path = "../factor-sdk" }
-wasmtime = "42"
+wasmtime = "44"
 serde = { workspace = true }
 serde_json = { workspace = true }
 anyhow = { workspace = true }
