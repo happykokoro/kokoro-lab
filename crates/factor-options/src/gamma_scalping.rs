@@ -19,10 +19,18 @@ struct GammaScalpingConfig {
     rv_iv_edge: f64,
 }
 
-fn default_min_gamma() -> f64 { 0.01 }
-fn default_max_dte() -> f64 { 21.0 }
-fn default_rv_lookback() -> usize { 20 }
-fn default_rv_iv_edge() -> f64 { 0.05 }
+fn default_min_gamma() -> f64 {
+    0.01
+}
+fn default_max_dte() -> f64 {
+    21.0
+}
+fn default_rv_lookback() -> usize {
+    20
+}
+fn default_rv_iv_edge() -> f64 {
+    0.05
+}
 
 impl Default for GammaScalpingConfig {
     fn default() -> Self {
@@ -62,7 +70,8 @@ impl GammaScalpingFactor {
     }
 
     pub fn from_params(params: &serde_json::Value) -> Self {
-        let config: GammaScalpingConfig = serde_json::from_value(params.clone()).unwrap_or_default();
+        let config: GammaScalpingConfig =
+            serde_json::from_value(params.clone()).unwrap_or_default();
         Self::new(config)
     }
 
@@ -72,10 +81,7 @@ impl GammaScalpingFactor {
             return None;
         }
         let prices: Vec<f64> = self.price_history.iter().copied().collect();
-        let returns: Vec<f64> = prices
-            .windows(2)
-            .map(|w| (w[1] / w[0]).ln())
-            .collect();
+        let returns: Vec<f64> = prices.windows(2).map(|w| (w[1] / w[0]).ln()).collect();
 
         let n = returns.len() as f64;
         let mean = returns.iter().sum::<f64>() / n;
@@ -219,7 +225,9 @@ mod tests {
         }));
 
         // Build price history with large moves to create high realized vol
-        let prices = [500.0, 510.0, 495.0, 515.0, 490.0, 520.0, 485.0, 525.0, 480.0, 530.0, 475.0];
+        let prices = [
+            500.0, 510.0, 495.0, 515.0, 490.0, 520.0, 485.0, 525.0, 480.0, 530.0, 475.0,
+        ];
         for &p in &prices {
             factor.process(&make_input("SPY", p, 0.10, 0.05, 7.0));
         }

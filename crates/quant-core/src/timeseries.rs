@@ -100,9 +100,15 @@ impl Garch11 {
         self.variance.max(0.0).sqrt()
     }
 
-    pub fn omega(&self) -> f64 { self.omega }
-    pub fn alpha(&self) -> f64 { self.alpha }
-    pub fn beta(&self) -> f64 { self.beta }
+    pub fn omega(&self) -> f64 {
+        self.omega
+    }
+    pub fn alpha(&self) -> f64 {
+        self.alpha
+    }
+    pub fn beta(&self) -> f64 {
+        self.beta
+    }
 
     /// Forecast n-step ahead variance.
     pub fn forecast(&self, n_steps: usize) -> Vec<f64> {
@@ -224,17 +230,13 @@ pub fn hurst_exponent(series: &[f64]) -> f64 {
             }
 
             // Range
-            let max_dev = cum_devs
-                .iter()
-                .cloned()
-                .fold(f64::NEG_INFINITY, f64::max);
+            let max_dev = cum_devs.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
             let min_dev = cum_devs.iter().cloned().fold(f64::INFINITY, f64::min);
             let range = max_dev - min_dev;
 
             // Standard deviation
-            let std_dev = (chunk.iter().map(|x| (x - mean).powi(2)).sum::<f64>()
-                / chunk_size as f64)
-                .sqrt();
+            let std_dev =
+                (chunk.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / chunk_size as f64).sqrt();
 
             if std_dev > 1e-15 {
                 rs_values.push(range / std_dev);
@@ -282,11 +284,7 @@ pub fn adf_statistic(series: &[f64]) -> (f64, bool) {
     let sum_x = y_lag.iter().sum::<f64>();
     let sum_y = dy.iter().sum::<f64>();
     let sum_xx = y_lag.iter().map(|x| x * x).sum::<f64>();
-    let sum_xy = y_lag
-        .iter()
-        .zip(dy.iter())
-        .map(|(x, y)| x * y)
-        .sum::<f64>();
+    let sum_xy = y_lag.iter().zip(dy.iter()).map(|(x, y)| x * y).sum::<f64>();
 
     let denom = n_f * sum_xx - sum_x * sum_x;
     if denom.abs() < 1e-15 {
@@ -458,9 +456,17 @@ mod tests {
             persistence < 1.0,
             "Persistence {persistence} should be < 1.0"
         );
-        assert!(model.alpha > 0.0, "Alpha {} should be positive", model.alpha);
+        assert!(
+            model.alpha > 0.0,
+            "Alpha {} should be positive",
+            model.alpha
+        );
         assert!(model.beta > 0.0, "Beta {} should be positive", model.beta);
-        assert!(model.omega > 0.0, "Omega {} should be positive", model.omega);
+        assert!(
+            model.omega > 0.0,
+            "Omega {} should be positive",
+            model.omega
+        );
     }
 
     #[test]
@@ -580,7 +586,10 @@ mod tests {
             is_stationary,
             "White noise should be stationary, t_stat = {t_stat}"
         );
-        assert!(t_stat < 0.0, "t_stat should be negative for stationary series");
+        assert!(
+            t_stat < 0.0,
+            "t_stat should be negative for stationary series"
+        );
     }
 
     #[test]

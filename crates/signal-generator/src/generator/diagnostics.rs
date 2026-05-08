@@ -36,7 +36,9 @@ fn mellin_json(ms: &dsp_filters::filters::mellin::MellinSpectrum) -> serde_json:
     })
 }
 
-fn swap_pressure_json(m: &market_detectors::detectors::swap_tracker::SwapMetrics) -> serde_json::Value {
+fn swap_pressure_json(
+    m: &market_detectors::detectors::swap_tracker::SwapMetrics,
+) -> serde_json::Value {
     serde_json::json!({
         "net_pressure": (m.net_pressure * 1000.0).round() / 1000.0,
         "swap_intensity": (m.swap_intensity * 100.0).round() / 100.0,
@@ -64,7 +66,9 @@ fn hinf_json(
     })
 }
 
-fn model_stress_json(ms: &market_detectors::detectors::model_stress::ModelStressState) -> serde_json::Value {
+fn model_stress_json(
+    ms: &market_detectors::detectors::model_stress::ModelStressState,
+) -> serde_json::Value {
     serde_json::json!({
         "stress_score": (ms.stress_score * 10000.0).round() / 10000.0,
         "cusum_alarm": ms.cusum_alarm,

@@ -80,9 +80,7 @@ pub(crate) async fn reject_signal(
     }
 }
 
-pub(crate) async fn get_approved_signals(
-    State(state): State<Arc<AppState>>,
-) -> impl IntoResponse {
+pub(crate) async fn get_approved_signals(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     // Approved signals are the ones in state.signals (already approved/processed)
     let signals: Vec<_> = state
         .signals

@@ -7,7 +7,9 @@ struct CarryConfig {
     rate_differential_threshold: f64,
 }
 
-fn default_rate_differential_threshold() -> f64 { 0.01 }
+fn default_rate_differential_threshold() -> f64 {
+    0.01
+}
 
 impl Default for CarryConfig {
     fn default() -> Self {
@@ -27,7 +29,10 @@ pub struct CarryFactor {
 
 impl CarryFactor {
     fn new(config: CarryConfig) -> Self {
-        Self { config, tick_count: 0 }
+        Self {
+            config,
+            tick_count: 0,
+        }
     }
 
     pub fn from_params(params: &serde_json::Value) -> Self {
@@ -78,7 +83,8 @@ impl AlphaFactor for CarryFactor {
 
         if rate_diff < -self.config.rate_differential_threshold {
             // Negative carry — sell base currency
-            let confidence = (rate_diff.abs() / (self.config.rate_differential_threshold * 5.0)).min(1.0);
+            let confidence =
+                (rate_diff.abs() / (self.config.rate_differential_threshold * 5.0)).min(1.0);
             let signal = AlphaSignal::new(
                 self.name(),
                 &input.token_mint,
@@ -160,5 +166,4 @@ mod tests {
         let signal = factor.process(&make_forex_input("EURUSD", 0.035, 0.03));
         assert!(signal.is_none());
     }
-
 }

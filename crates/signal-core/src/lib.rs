@@ -29,4 +29,6 @@ pub use signal_generator::types::{
 };
 
 // Re-export detector config/state types that were previously at crate root
-pub use market_detectors::detectors::reversal_monitor::{ReversalMonitorConfig, ReversalMonitorState};
+pub use market_detectors::detectors::reversal_monitor::{
+    ReversalMonitorConfig, ReversalMonitorState,
+};

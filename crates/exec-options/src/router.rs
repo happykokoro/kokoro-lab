@@ -60,11 +60,15 @@ impl OptionsRouter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::strategies::{bull_call_spread, iron_condor, calendar_call_spread};
+    use crate::strategies::{bull_call_spread, calendar_call_spread, iron_condor};
     use chrono::NaiveDate;
 
-    fn exp1() -> NaiveDate { NaiveDate::from_ymd_opt(2026, 6, 20).unwrap() }
-    fn exp2() -> NaiveDate { NaiveDate::from_ymd_opt(2026, 9, 19).unwrap() }
+    fn exp1() -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 6, 20).unwrap()
+    }
+    fn exp2() -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 9, 19).unwrap()
+    }
 
     #[test]
     fn test_iron_condor_routes_smart() {

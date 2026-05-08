@@ -237,8 +237,7 @@ impl TokenUniverseEngine {
 
             if !old_scores.is_empty() && !recent_scores.is_empty() {
                 let old_avg: f64 = old_scores.iter().sum::<f64>() / old_scores.len() as f64;
-                let new_avg: f64 =
-                    recent_scores.iter().sum::<f64>() / recent_scores.len() as f64;
+                let new_avg: f64 = recent_scores.iter().sum::<f64>() / recent_scores.len() as f64;
                 if old_avg < 0.3 && new_avg > 0.7 {
                     return true;
                 }
@@ -370,10 +369,7 @@ impl TokenUniverseEngine {
             }
         }
 
-        if !result.promoted.is_empty()
-            || !result.demoted.is_empty()
-            || !result.pruned.is_empty()
-        {
+        if !result.promoted.is_empty() || !result.demoted.is_empty() || !result.pruned.is_empty() {
             info!(
                 "Universe maintenance: +{} promoted, -{} demoted, x{} pruned, !{} flagged",
                 result.promoted.len(),
@@ -404,11 +400,7 @@ impl TokenUniverseEngine {
         drop(state);
 
         if self.profiles.prune(mint) {
-            info!(
-                "Force-pruned {} ({:?})",
-                &mint[..mint.len().min(8)],
-                reason
-            );
+            info!("Force-pruned {} ({:?})", &mint[..mint.len().min(8)], reason);
             true
         } else {
             false

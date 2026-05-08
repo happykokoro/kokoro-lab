@@ -126,4 +126,3 @@ fn default_synthetic_base_spread_bps() -> u32 {
 fn default_synthetic_volatility() -> f64 {
     0.02
 }
-

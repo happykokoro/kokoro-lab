@@ -8,3 +8,6 @@ license.workspace = true
 dsp-filters = { path = "../dsp-filters" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[features]
+slow-tests = []

@@ -284,8 +284,7 @@ impl RollingEntropy {
 
         let mut counts = vec![0usize; self.bins];
         for &v in &self.values {
-            let bin = ((v - min_val) / range * (self.bins as f64 - 1.0))
-                .round() as usize;
+            let bin = ((v - min_val) / range * (self.bins as f64 - 1.0)).round() as usize;
             let bin = bin.min(self.bins - 1);
             counts[bin] += 1;
         }
@@ -426,7 +425,10 @@ mod tests {
         assert!(z.abs() < 1e-10, "z-score of mean should be 0, got {z}");
 
         let z_high = stats.z_score(36.18);
-        assert!(z_high > 0.9, "z above mean should be positive, got {z_high}");
+        assert!(
+            z_high > 0.9,
+            "z above mean should be positive, got {z_high}"
+        );
     }
 
     #[test]
@@ -632,7 +634,10 @@ mod tests {
         for i in 0..10 {
             result = ext.update(100.0 + i as f64);
         }
-        assert!(result.is_some(), "should produce feature vector after warmup");
+        assert!(
+            result.is_some(),
+            "should produce feature vector after warmup"
+        );
         let fv = result.unwrap();
 
         // Sanity checks on the vector

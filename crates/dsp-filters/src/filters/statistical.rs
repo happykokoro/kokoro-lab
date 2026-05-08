@@ -338,7 +338,10 @@ mod tests {
 
         // Fractal: short series defaults to 1.0
         let d = higuchi_fractal_dimension(&[1.0, 2.0, 3.0], 16);
-        assert!((d - 1.0).abs() < 0.01, "short series fractal defaults to 1.0");
+        assert!(
+            (d - 1.0).abs() < 0.01,
+            "short series fractal defaults to 1.0"
+        );
 
         // SampEn: short series defaults to 0.0
         let se = sample_entropy(&[1.0, 2.0, 3.0], 2, 0.2);
@@ -399,7 +402,7 @@ mod tests {
             .map(|i| 100.0 + (i as f64 * 0.3).sin() * 10.0)
             .collect();
         let d = higuchi_fractal_dimension(&prices, 16);
-        assert!(d >= 1.0 && d <= 2.0, "D must be in [1,2], got {d}");
+        assert!((1.0..=2.0).contains(&d), "D must be in [1,2], got {d}");
     }
 
     #[test]
@@ -500,13 +503,13 @@ mod tests {
         let prices: Vec<f64> = (-50..50).map(|i| i as f64).collect();
         let h = hurst_exponent(&prices);
         assert!(
-            h >= 0.0 && h <= 1.0,
+            (0.0..=1.0).contains(&h),
             "should stay bounded with negatives, got {h}"
         );
 
         // Fractal dimension works on normalized returns
         let d = higuchi_fractal_dimension(&prices, 16);
-        assert!(d >= 1.0 && d <= 2.0, "fractal dim bounded, got {d}");
+        assert!((1.0..=2.0).contains(&d), "fractal dim bounded, got {d}");
     }
 
     #[test]

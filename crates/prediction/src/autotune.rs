@@ -268,11 +268,7 @@ pub fn tune_from_validation(
             let mut count = 0usize;
             for (i, (pi, _)) in validation_errors.iter().enumerate() {
                 for (pj, _) in validation_errors.iter().skip(i + 1) {
-                    let d2: f64 = pi
-                        .iter()
-                        .zip(pj.iter())
-                        .map(|(a, b)| (a - b).powi(2))
-                        .sum();
+                    let d2: f64 = pi.iter().zip(pj.iter()).map(|(a, b)| (a - b).powi(2)).sum();
                     total += d2;
                     count += 1;
                 }

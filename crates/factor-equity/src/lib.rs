@@ -1,10 +1,10 @@
-mod momentum;
 mod mean_reversion;
+mod momentum;
 mod pairs;
 mod sector_rotation;
 
-pub use momentum::MomentumFactor;
 pub use mean_reversion::MeanReversionFactor;
+pub use momentum::MomentumFactor;
 pub use pairs::PairsFactor;
 pub use sector_rotation::SectorRotationFactor;
 
@@ -45,7 +45,11 @@ mod tests {
         ] {
             let params = serde_json::json!({"variant": variant});
             let factor = create_from_params(&params);
-            assert!(factor.is_some(), "variant '{}' should produce a factor", variant);
+            assert!(
+                factor.is_some(),
+                "variant '{}' should produce a factor",
+                variant
+            );
             assert_eq!(factor.unwrap().name(), expected_name);
         }
 

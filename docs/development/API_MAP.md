@@ -2,9 +2,9 @@
 
 ## REST Endpoints — Lab (port 4100)
 
-All routes registered in `apps/lab/src/api/mod.rs` → `pub fn router()`, with handlers split across sub-modules (`signals.rs`, `positions.rs`, `metrics.rs`, `factors.rs`, `predictions.rs`, `strategy.rs`, `backtest.rs`, `execution.rs`, `microstructure.rs`, `chart_data.rs`, `diagnostics.rs`, `rebalance.rs`, `alerts.rs`, `polymarket.rs`, `custom_factors.rs`, `consensus.rs`, `universe.rs`, `tradfi.rs`, `mev.rs`, `intel.rs`, `copilot.rs`, `quant.rs`).
+All routes registered in `apps/lab/src/api/mod.rs` → `pub fn router()`, with handlers split across sub-modules (`signals.rs`, `positions.rs`, `metrics.rs`, `factors.rs`, `predictions.rs`, `strategy.rs`, `backtest.rs`, `execution.rs`, `microstructure.rs`, `chart_data.rs`, `diagnostics.rs`, `rebalance.rs`, `alerts.rs`, `custom_factors.rs`, `consensus.rs`, `universe.rs`, `tradfi.rs`, `mev.rs`, `intel.rs`, `copilot.rs`, `quant.rs`).
 
-> **Note:** This table shows the core routes. The full Lab API has 98+ routes — see `apps/lab/src/api/mod.rs` for the complete list. Additional route groups include `/api/alerts/*`, `/api/polymarket/*`, `/api/rebalance/*`, `/api/consensus/*`, `/api/universe/*`, `/api/tradfi/*`, `/api/mev/*`, `/api/intel/*`, `/api/copilot/*`, `/api/custom-factors/*`, `/api/session/*`, `/api/stream`, `/api/filter-config`, `/api/swaps`, `/api/chains/*`, `/api/arbitrage/*`, `/api/quant/*`.
+> **Note:** This table shows the core routes. The full Lab API has 98+ routes — see `apps/lab/src/api/mod.rs` for the complete list. Additional route groups include `/api/alerts/*`, `/api/rebalance/*`, `/api/consensus/*`, `/api/universe/*`, `/api/tradfi/*`, `/api/mev/*`, `/api/intel/*`, `/api/copilot/*`, `/api/custom-factors/*`, `/api/session/*`, `/api/stream`, `/api/filter-config`, `/api/swaps`, `/api/chains/*`, `/api/arbitrage/*`, `/api/quant/*`.
 
 | Method | Path                                   | Handler                      | Purpose                                                                                                         |
 | ------ | -------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |

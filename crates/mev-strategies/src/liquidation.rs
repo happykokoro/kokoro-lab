@@ -19,7 +19,12 @@ impl LiquidationStrategy {
         Self { config }
     }
 
-    fn evaluate_position(&self, pos: &LendingPosition, timestamp: i64, sol_price_usd: f64) -> Option<MevOpportunity> {
+    fn evaluate_position(
+        &self,
+        pos: &LendingPosition,
+        timestamp: i64,
+        sol_price_usd: f64,
+    ) -> Option<MevOpportunity> {
         if pos.health_factor >= self.config.health_factor_threshold {
             return None;
         }

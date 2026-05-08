@@ -79,8 +79,12 @@ mod tests {
         let config = AlpacaConfig::from_env();
         assert!(config.is_none());
         // Restore
-        if let Some(k) = saved_key { std::env::set_var("APCA_API_KEY_ID", k); }
-        if let Some(s) = saved_secret { std::env::set_var("APCA_API_SECRET_KEY", s); }
+        if let Some(k) = saved_key {
+            std::env::set_var("APCA_API_KEY_ID", k);
+        }
+        if let Some(s) = saved_secret {
+            std::env::set_var("APCA_API_SECRET_KEY", s);
+        }
     }
 
     #[test]

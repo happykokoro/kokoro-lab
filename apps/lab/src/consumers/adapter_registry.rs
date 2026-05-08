@@ -53,21 +53,6 @@ pub fn build_redis_adapters(redis_url: &str) -> AdapterRegistry {
         registry.register(Arc::new(adapter));
     }
 
-    // Polymarket adapter (polls Gamma API directly, no Redis stream needed)
-    #[cfg(feature = "polymarket")]
-    {
-        let min_liquidity: f64 = std::env::var("POLYMARKET_MIN_LIQUIDITY")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(1000.0);
-        let scan_interval: u64 = std::env::var("POLYMARKET_SCAN_INTERVAL")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(120);
-        let poly_adapter = polymarket_data::PolymarketAdapter::new(min_liquidity, scan_interval);
-        registry.register(Arc::new(poly_adapter));
-    }
-
     info!("Built {} Redis stream adapters", streams.len());
     registry
 }

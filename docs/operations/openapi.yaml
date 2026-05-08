@@ -1,0 +1,2145 @@
+openapi: "3.0.3"
+info:
+  title: Lab API
+  description: |
+    Factor-based alpha signal composition and paper-trading API for the Lab research application.
+    Provides endpoints for managing signals, positions, factors, strategy configuration,
+    correlation monitoring, decision traces, and event auditing.
+  version: "1.0.0"
+  contact:
+    name: Kokoro Alpha Lab
+
+servers:
+  - url: http://localhost:4100
+    description: Local development server (Lab)
+
+tags:
+  - name: health
+    description: Health check
+  - name: mode
+    description: Application mode information
+  - name: signals
+    description: Alpha signals and pending (composed) signals
+  - name: positions
+    description: Position lifecycle and portfolio summary
+  - name: metrics
+    description: Aggregate system metrics
+  - name: factors
+    description: Factor configuration and attribution scorecards
+  - name: correlation
+    description: Pairwise factor correlation matrices
+  - name: traces
+    description: Decision audit trails
+  - name: strategy
+    description: Strategy configuration and hot-reload
+  - name: events
+    description: Append-only event log
+  - name: wallets
+    description: Tracked wallet addresses
+  - name: predictions
+    description: Prediction engine and expert weights
+  - name: execution
+    description: Execution pipeline configuration and history
+  - name: microstructure
+    description: Market microstructure indicators
+  - name: chart-data
+    description: OHLCV candles and equity curve
+  - name: backtest
+    description: Backtesting scenarios and results
+  - name: diagnostics
+    description: Algorithm internals (filter state, confidence, predictions, convergence)
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: health
+      summary: Health check
+      description: Returns service health status.
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: lab
+
+  /api/mode:
+    get:
+      tags: [mode]
+      operationId: getMode
+      summary: Get application mode
+      description: Returns the current application mode and lab sub-mode.
+      responses:
+        "200":
+          description: Current mode
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode, lab_mode]
+                properties:
+                  mode:
+                    type: string
+                    enum: [lab]
+                    example: lab
+                  lab_mode:
+                    $ref: "#/components/schemas/LabMode"
+
+  /api/signals:
+    get:
+      tags: [signals]
+      operationId: getSignals
+      summary: List all alpha signals
+      description: Returns all raw alpha signals currently stored in memory.
+      responses:
+        "200":
+          description: Signal list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [signals, count]
+                properties:
+                  signals:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AlphaSignal"
+                  count:
+                    type: integer
+                    example: 5
+
+  /api/signals/pending:
+    get:
+      tags: [signals]
+      operationId: getPendingSignals
+      summary: List pending composed signals
+      description: Returns composed signals awaiting human approval.
+      responses:
+        "200":
+          description: Pending signal list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pending, count]
+                properties:
+                  pending:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ComposedSignal"
+                  count:
+                    type: integer
+                    example: 2
+
+  /api/signals/{id}/approve:
+    post:
+      tags: [signals]
+      operationId: approveSignal
+      summary: Approve a pending signal
+      description: |
+        Approves a pending composed signal by ID. Removes it from the pending queue
+        and logs a Signal event to the event store.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The signal ID to approve
+      responses:
+        "200":
+          description: Signal approved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [approved, signal]
+                properties:
+                  approved:
+                    type: boolean
+                    example: true
+                  signal:
+                    $ref: "#/components/schemas/ComposedSignal"
+        "404":
+          description: Signal not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/positions:
+    get:
+      tags: [positions]
+      operationId: getPositions
+      summary: List all positions
+      description: Returns all positions (open and closed) stored in memory.
+      responses:
+        "200":
+          description: Position list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [positions, count]
+                properties:
+                  positions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Position"
+                  count:
+                    type: integer
+                    example: 3
+
+  /api/positions/summary:
+    get:
+      tags: [positions]
+      operationId: getPositionsSummary
+      summary: Get positions summary
+      description: Returns aggregate statistics about open positions and total P&L.
+      responses:
+        "200":
+          description: Portfolio summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - open_positions
+                  - closed_positions
+                  - total_positions
+                  - total_pnl_sol
+                  - total_deployed_sol
+                  - total_realized_pnl
+                  - total_unrealized_pnl
+                  - win_rate
+                properties:
+                  open_positions:
+                    type: integer
+                    description: Number of currently open positions
+                    example: 2
+                  closed_positions:
+                    type: integer
+                    description: Number of closed positions
+                    example: 8
+                  total_positions:
+                    type: integer
+                    description: Total number of positions (open + closed)
+                    example: 10
+                  total_pnl_sol:
+                    type: number
+                    format: double
+                    description: Sum of P&L in SOL across all positions
+                    example: 1.25
+                  total_deployed_sol:
+                    type: number
+                    format: double
+                    description: Total SOL currently deployed in open positions
+                    example: 5.0
+                  total_realized_pnl:
+                    type: number
+                    format: double
+                    description: Realized P&L from closed positions
+                    example: 0.85
+                  total_unrealized_pnl:
+                    type: number
+                    format: double
+                    description: Unrealized P&L from open positions
+                    example: 0.40
+                  win_rate:
+                    type: number
+                    format: double
+                    description: Win rate across closed positions (0.0 to 1.0)
+                    example: 0.67
+
+  /api/metrics:
+    get:
+      tags: [metrics]
+      operationId: getMetrics
+      summary: Get system metrics
+      description: Returns aggregate counts of signals, pending signals, positions, events, and traces.
+      responses:
+        "200":
+          description: System metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - signals_count
+                  - pending_count
+                  - positions_count
+                  - events_count
+                  - traces_count
+                properties:
+                  signals_count:
+                    type: integer
+                    description: Total number of alpha signals in memory
+                    example: 15
+                  pending_count:
+                    type: integer
+                    description: Number of pending composed signals
+                    example: 2
+                  positions_count:
+                    type: integer
+                    description: Total number of positions in memory
+                    example: 8
+                  events_count:
+                    type: integer
+                    description: Total number of events in the event store
+                    example: 120
+                  traces_count:
+                    type: integer
+                    description: Total number of decision traces in memory
+                    example: 50
+
+  /api/factors:
+    get:
+      tags: [factors]
+      operationId: getFactors
+      summary: List all factors with scorecards
+      description: |
+        Returns all factors defined in the active strategy, enriched with
+        their attribution scorecards (if available).
+      responses:
+        "200":
+          description: Factor list with scorecards
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [factors]
+                properties:
+                  factors:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FactorWithScorecard"
+
+  /api/factors/{name}/scorecard:
+    get:
+      tags: [factors]
+      operationId: getFactorScorecard
+      summary: Get a factor's attribution scorecard
+      description: Returns the performance scorecard for a specific factor by name.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Factor name (e.g. "swap-momentum", "price-trend")
+      responses:
+        "200":
+          description: Factor scorecard
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scorecard]
+                properties:
+                  scorecard:
+                    $ref: "#/components/schemas/FactorScorecard"
+        "404":
+          description: Factor not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/correlation:
+    get:
+      tags: [correlation]
+      operationId: getCorrelation
+      summary: Get factor correlation matrices
+      description: |
+        Returns pairwise correlation matrices for all tokens that have factor signal
+        history on the blackboard. Empty entries are omitted.
+      responses:
+        "200":
+          description: Correlation matrices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [matrices]
+                properties:
+                  matrices:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CorrelationMatrix"
+
+  /api/traces:
+    get:
+      tags: [traces]
+      operationId: getTraces
+      summary: Get recent decision traces
+      description: Returns the 50 most recent decision traces from the in-memory ring buffer.
+      responses:
+        "200":
+          description: Decision trace list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [traces, count]
+                properties:
+                  traces:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DecisionTrace"
+                  count:
+                    type: integer
+                    example: 12
+
+  /api/strategy:
+    get:
+      tags: [strategy]
+      operationId: getStrategy
+      summary: Get active strategy
+      description: Returns the currently loaded strategy configuration and its file path.
+      responses:
+        "200":
+          description: Active strategy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [strategy, path]
+                properties:
+                  strategy:
+                    $ref: "#/components/schemas/Strategy"
+                  path:
+                    type: string
+                    description: Filesystem path to the strategy TOML file
+                    example: strategies/lab/solo-swap-test.toml
+
+  /api/strategy/reload:
+    post:
+      tags: [strategy]
+      operationId: reloadStrategy
+      summary: Hot-reload strategy from disk
+      description: |
+        Re-reads the strategy TOML file from disk, validates it, and replaces the
+        active strategy. Logs a StrategyReload event on success.
+      responses:
+        "200":
+          description: Strategy reloaded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reloaded, strategy]
+                properties:
+                  reloaded:
+                    type: boolean
+                    example: true
+                  strategy:
+                    type: string
+                    description: Name of the newly loaded strategy
+                    example: multi-factor-v2
+        "400":
+          description: Invalid strategy file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Failed to read strategy file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/events:
+    get:
+      tags: [events]
+      operationId: getEvents
+      summary: Get recent events
+      description: Returns up to 100 most recent events from the append-only event store.
+      responses:
+        "200":
+          description: Event list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events, count]
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Event"
+                  count:
+                    type: integer
+                    example: 42
+
+  /api/tracked-wallets:
+    get:
+      tags: [wallets]
+      operationId: getTrackedWallets
+      summary: List tracked wallets
+      description: Returns all tracked wallet addresses and their metadata.
+      responses:
+        "200":
+          description: Wallet list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [wallets, count]
+                properties:
+                  wallets:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TrackedWallet"
+                  count:
+                    type: integer
+                    example: 5
+
+  /api/factors/{name}/accuracy:
+    get:
+      tags: [factors]
+      operationId: getFactorAccuracy
+      summary: Get factor prediction accuracy
+      description: Returns prediction accuracy metrics for a specific factor by name.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Factor name (e.g. "swap-momentum")
+      responses:
+        "200":
+          description: Factor accuracy metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - factor
+                  - predictions_made
+                  - directional_accuracy
+                  - mae
+                  - rmse
+                  - calibration
+                  - predictions_correct_direction
+                  - predictions_within_bounds
+                properties:
+                  factor:
+                    type: string
+                    example: swap-momentum
+                  predictions_made:
+                    type: integer
+                    format: int64
+                    example: 47
+                  directional_accuracy:
+                    type: number
+                    format: double
+                    example: 0.68
+                  mae:
+                    type: number
+                    format: double
+                    description: Mean absolute error
+                    example: 2.3
+                  rmse:
+                    type: number
+                    format: double
+                    description: Root mean squared error
+                    example: 3.1
+                  calibration:
+                    type: number
+                    format: double
+                    description: Fraction of predictions within bounds
+                    example: 0.91
+                  predictions_correct_direction:
+                    type: integer
+                    format: int64
+                    example: 32
+                  predictions_within_bounds:
+                    type: integer
+                    format: int64
+                    example: 43
+        "404":
+          description: Factor not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/predictions:
+    get:
+      tags: [predictions]
+      operationId: getPredictions
+      summary: List pending predictions
+      description: Returns predictions awaiting validation.
+      responses:
+        "200":
+          description: Prediction list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [predictions, count]
+                properties:
+                  predictions:
+                    type: array
+                    items:
+                      type: object
+                      description: A pending prediction record
+                      properties:
+                        id:
+                          type: string
+                        factor_name:
+                          type: string
+                        token_mint:
+                          type: string
+                        direction:
+                          $ref: "#/components/schemas/Direction"
+                        predicted_price:
+                          type: number
+                          format: double
+                        prediction_bounds:
+                          type: array
+                          items:
+                            type: number
+                            format: double
+                          minItems: 2
+                          maxItems: 2
+                        entry_price:
+                          type: number
+                          format: double
+                        created_at:
+                          type: integer
+                          format: int64
+                        validate_at:
+                          type: integer
+                          format: int64
+                  count:
+                    type: integer
+                    example: 1
+
+  /api/predictions/results:
+    get:
+      tags: [predictions]
+      operationId: getPredictionResults
+      summary: Get prediction accuracy by factor
+      description: Returns prediction accuracy summary per factor (only factors with predictions).
+      responses:
+        "200":
+          description: Prediction results
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results, count]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - factor
+                        - predictions_made
+                        - directional_accuracy
+                        - mae
+                        - rmse
+                        - calibration
+                      properties:
+                        factor:
+                          type: string
+                          example: swap-momentum
+                        predictions_made:
+                          type: integer
+                          format: int64
+                          example: 47
+                        directional_accuracy:
+                          type: number
+                          format: double
+                          example: 0.68
+                        mae:
+                          type: number
+                          format: double
+                          example: 2.3
+                        rmse:
+                          type: number
+                          format: double
+                          example: 3.1
+                        calibration:
+                          type: number
+                          format: double
+                          example: 0.91
+                  count:
+                    type: integer
+                    example: 1
+
+  /api/experts/weights:
+    get:
+      tags: [predictions]
+      operationId: getExpertWeights
+      summary: Get expert hedge weights
+      description: |
+        Returns expert aggregator hedge weights from the online learning algorithm
+        that tracks which filters are most accurate.
+      responses:
+        "200":
+          description: Expert weights
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [experts, count]
+                properties:
+                  experts:
+                    type: array
+                    items:
+                      type: object
+                      required: [expert, weight]
+                      properties:
+                        expert:
+                          type: string
+                          example: swap-momentum
+                        weight:
+                          type: number
+                          format: double
+                          example: 0.35
+                  count:
+                    type: integer
+                    example: 3
+
+  /api/execution/config:
+    get:
+      tags: [execution]
+      operationId: getExecutionConfig
+      summary: Get execution pipeline configuration
+      description: Returns the current execution pipeline configuration and backend type.
+      responses:
+        "200":
+          description: Execution config
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [backend]
+                properties:
+                  config:
+                    type: object
+                    nullable: true
+                    description: Pipeline config object, or null if no pipeline configured
+                  backend:
+                    type: string
+                    description: Name of the execution backend
+                    example: paper
+                  note:
+                    type: string
+                    description: Optional informational note
+
+  /api/execution/reload:
+    post:
+      tags: [execution]
+      operationId: reloadExecutionConfig
+      summary: Hot-reload execution config from disk
+      description: Re-reads the execution TOML file and updates the pipeline configuration.
+      responses:
+        "200":
+          description: Config reloaded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reloaded]
+                properties:
+                  reloaded:
+                    type: boolean
+                    example: true
+                  note:
+                    type: string
+                    description: Optional informational note
+        "400":
+          description: Invalid config file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/execution/history:
+    get:
+      tags: [execution]
+      operationId: getExecutionHistory
+      summary: Get execution history
+      description: Returns recent execution orders and aggregate summary.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+          description: Maximum number of history entries to return
+      responses:
+        "200":
+          description: Execution history
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders, count]
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      type: object
+                      description: Execution history entry
+                  count:
+                    type: integer
+                    example: 10
+                  summary:
+                    nullable: true
+                    allOf:
+                      - $ref: "#/components/schemas/ExecutionSummary"
+                    description: Aggregate execution statistics, or null if no pipeline
+
+  /api/microstructure/state:
+    get:
+      tags: [microstructure]
+      operationId: getMicrostructureState
+      summary: Get market microstructure state
+      description: |
+        Returns current microstructure indicators extracted from the hierarchical-filters
+        signal metadata: order flow, whale signals, cluster activity, convergence gate,
+        and momentum consensus.
+      responses:
+        "200":
+          description: Microstructure state
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - order_flow
+                  - whales
+                  - clusters
+                  - convergence
+                  - momentum_consensus
+                properties:
+                  order_flow:
+                    type: object
+                    description: Order flow imbalance indicators
+                  whales:
+                    type: object
+                    description: Whale activity signals and net pressure
+                  clusters:
+                    type: object
+                    description: Coordinated wallet cluster activity
+                  convergence:
+                    type: object
+                    description: Convergence gate state (model stress, spectral events)
+                  momentum_consensus:
+                    type: object
+                    description: Flow-based momentum consensus indicators
+
+  /api/price-history:
+    get:
+      tags: [chart-data]
+      operationId: getPriceHistory
+      summary: Get OHLCV price candles
+      description: Returns price history candles for charting.
+      responses:
+        "200":
+          description: Price candle history
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [candles]
+                properties:
+                  candles:
+                    type: array
+                    items:
+                      type: object
+                      description: OHLCV price point
+
+  /api/equity-curve:
+    get:
+      tags: [chart-data]
+      operationId: getEquityCurve
+      summary: Get equity curve
+      description: Returns portfolio equity curve points for charting.
+      responses:
+        "200":
+          description: Equity curve data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [points]
+                properties:
+                  points:
+                    type: array
+                    items:
+                      type: object
+                      description: Equity curve point (timestamp + value)
+
+  /api/backtest/scenarios:
+    get:
+      tags: [backtest]
+      operationId: listBacktestScenarios
+      summary: List available backtest scenarios
+      description: Returns the list of built-in synthetic scenario generators.
+      responses:
+        "200":
+          description: Scenario list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scenarios]
+                properties:
+                  scenarios:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, default_steps, description]
+                      properties:
+                        name:
+                          type: string
+                          example: crash
+                        default_steps:
+                          type: integer
+                          format: int64
+                          example: 120
+                        description:
+                          type: string
+                          example: "Ramp up 25% then crash 60% — tests drawdown handling"
+
+  /api/backtest:
+    post:
+      tags: [backtest]
+      operationId: runBacktest
+      summary: Run a backtest
+      description: |
+        Runs a backtest using either a provided JSONL file path or a built-in
+        scenario generator. Returns full results including positions, P&L, and
+        factor performance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                file_path:
+                  type: string
+                  description: Path to a JSONL replay file (must be within /tmp/lab-replay/)
+                scenario:
+                  type: string
+                  enum: [crash, ramp, sideways]
+                  description: Built-in scenario name (used if file_path not provided)
+                token_mint:
+                  type: string
+                  description: Token mint for generated scenarios
+                  default: SOL
+                steps:
+                  type: integer
+                  format: int64
+                  description: Number of steps for generated scenarios
+                  default: 120
+      responses:
+        "200":
+          description: Backtest results
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Full backtest results (positions, P&L, factor performance)
+        "400":
+          description: Invalid request (bad file_path, unknown scenario, or missing parameters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: File path outside allowed directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Internal error during replay
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/diagnostics/filter-state:
+    get:
+      tags: [diagnostics]
+      operationId: getDiagnosticsFilterState
+      summary: Get H-infinity filter state
+      description: Returns the current state of each H-infinity filter layer (fast/medium/slow).
+      responses:
+        "200":
+          description: Filter state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FilterStateResponse"
+
+  /api/diagnostics/confidence:
+    get:
+      tags: [diagnostics]
+      operationId: getDiagnosticsConfidence
+      summary: Get confidence breakdown
+      description: Returns the confidence score breakdown with all component values.
+      responses:
+        "200":
+          description: Confidence breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfidenceBreakdownResponse"
+
+  /api/diagnostics/predictions:
+    get:
+      tags: [diagnostics]
+      operationId: getDiagnosticsPredictions
+      summary: Get per-horizon prediction internals
+      description: |
+        Returns prediction diagnostics for each forecast horizon including drift,
+        reversion, damping, uncertainty, and conformal bounds.
+      responses:
+        "200":
+          description: Prediction internals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PredictionInternalsResponse"
+
+  /api/diagnostics/convergence-history:
+    get:
+      tags: [diagnostics]
+      operationId: getDiagnosticsConvergenceHistory
+      summary: Get convergence gate event history
+      description: Returns the history of convergence gate events (model stress, spectral events, signal suppression).
+      responses:
+        "200":
+          description: Convergence history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConvergenceHistoryResponse"
+
+components:
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: "signal not found"
+
+    LabMode:
+      type: string
+      enum: [solo, paired, multi, backtest, simulation]
+      description: Lab sub-mode determining the execution strategy
+      example: multi
+
+    Direction:
+      type: string
+      enum: [Buy, Sell, Hold]
+      description: Trading direction
+
+    FactorRole:
+      type: string
+      enum: [primary, confirmation, filter, observer]
+      description: |
+        How a factor participates in signal composition.
+        - primary: Can initiate a trade. At least one required.
+        - confirmation: Can boost a primary signal's confidence. Cannot initiate alone.
+        - filter: Veto power only. Can reject, cannot create or boost.
+        - observer: Paper-testing. Runs and records, zero trading impact.
+
+    AlphaSignal:
+      type: object
+      description: Raw signal output from a single alpha factor
+      required:
+        - factor_name
+        - token_mint
+        - direction
+        - confidence
+        - metadata
+        - timestamp
+        - ttl_seconds
+      properties:
+        factor_name:
+          type: string
+          description: Name of the factor that produced this signal
+          example: swap-momentum
+        token_mint:
+          type: string
+          description: Solana token mint address
+          example: 7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr
+        direction:
+          $ref: "#/components/schemas/Direction"
+        confidence:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: Signal confidence, clamped to [0, 1]
+          example: 0.82
+        metadata:
+          description: Arbitrary JSON metadata attached by the factor
+          example: { "buy_pressure": 0.75, "volume_ratio": 2.3 }
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp (seconds) when the signal was created
+          example: 1707936000
+        ttl_seconds:
+          type: integer
+          format: int64
+          description: Time-to-live in seconds before the signal expires
+          example: 120
+
+    ComposedSignal:
+      type: object
+      description: Output of the composition pipeline, combining multiple factor signals into a single trading decision
+      required:
+        - token_mint
+        - direction
+        - confidence
+        - contributing_factors
+        - vetoed_by
+        - timestamp
+      properties:
+        token_mint:
+          type: string
+          example: 7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr
+        direction:
+          $ref: "#/components/schemas/Direction"
+        confidence:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: Composed confidence after weighting and amplification
+          example: 0.75
+        contributing_factors:
+          type: array
+          items:
+            type: string
+          description: Names of factors that contributed to this signal
+          example: ["swap-momentum", "price-trend"]
+        vetoed_by:
+          type: string
+          nullable: true
+          description: Name of the filter factor that vetoed this signal, or null
+          example: null
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp (seconds)
+          example: 1707936000
+
+    Position:
+      type: object
+      description: A trading position (open or closed)
+      required:
+        - id
+        - token_mint
+        - token_symbol
+        - entry_price
+        - current_price
+        - amount_sol
+        - token_amount
+        - entry_timestamp
+        - source_signal_id
+        - source_wallet
+        - status
+        - pnl_sol
+        - pnl_pct
+        - stop_loss_pct
+        - take_profit_pct
+        - close_reason
+        - closed_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        token_mint:
+          type: string
+          example: 7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr
+        token_symbol:
+          type: string
+          nullable: true
+          example: BONK
+        entry_price:
+          type: number
+          format: double
+          example: 0.00001234
+        current_price:
+          type: number
+          format: double
+          example: 0.00001456
+        amount_sol:
+          type: number
+          format: double
+          description: Position size in SOL
+          example: 1.5
+        token_amount:
+          type: number
+          format: double
+          description: Number of tokens held
+          example: 121506.78
+        entry_timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp when position was opened
+          example: 1707936000
+        source_signal_id:
+          type: string
+          description: ID of the signal that triggered this position
+        source_wallet:
+          type: string
+          description: Wallet address that originated the signal
+        status:
+          $ref: "#/components/schemas/PositionStatus"
+        pnl_sol:
+          type: number
+          format: double
+          description: Profit/loss in SOL
+          example: 0.27
+        pnl_pct:
+          type: number
+          format: double
+          description: Profit/loss as a fraction (0.18 = 18%)
+          example: 0.18
+        stop_loss_pct:
+          type: number
+          format: double
+          description: Stop-loss threshold as a fraction (e.g. -0.15 = -15%)
+          example: -0.15
+        take_profit_pct:
+          type: number
+          format: double
+          description: Take-profit threshold as a fraction (e.g. 0.50 = 50%)
+          example: 0.50
+        close_reason:
+          type: string
+          nullable: true
+          description: Reason for closing (null if still open)
+          example: "Stop-loss: -15.2% <= -15.0%"
+        closed_at:
+          type: integer
+          format: int64
+          nullable: true
+          description: Unix timestamp when position was closed (null if open)
+          example: null
+        direction:
+          type: string
+          nullable: true
+          enum: [long, short, flat]
+          description: Trade direction set at position creation
+        user_id:
+          type: string
+          nullable: true
+          description: User ID (always null in single-user mode)
+          example: null
+
+    PositionStatus:
+      type: string
+      enum: [Open, Closed, StoppedOut, TookProfit]
+      description: Current lifecycle state of a position
+
+    FactorConfig:
+      type: object
+      description: Per-factor configuration from the strategy TOML
+      required:
+        - name
+        - enabled
+        - role
+        - weight
+        - ttl_seconds
+      properties:
+        name:
+          type: string
+          example: swap-momentum
+        enabled:
+          type: boolean
+          example: true
+        scope:
+          type: array
+          items:
+            type: string
+          description: Token pair scope filters (empty = all tokens)
+          example: ["SOL/*"]
+        role:
+          $ref: "#/components/schemas/FactorRole"
+        weight:
+          type: number
+          format: double
+          description: Weight used during composition
+          example: 1.0
+        ttl_seconds:
+          type: integer
+          format: int64
+          description: Default TTL for signals from this factor
+          example: 120
+        circuit_breaker_consecutive_losses:
+          type: integer
+          nullable: true
+          description: Optional per-factor circuit breaker threshold
+          example: null
+        risk_budget_pct:
+          type: number
+          format: double
+          nullable: true
+          description: Optional risk budget percentage for this factor
+          example: null
+
+    FactorScorecard:
+      type: object
+      description: Attribution scorecard tracking per-factor trading performance
+      required:
+        - factor_name
+        - total_signals
+        - signals_acted_on
+        - winning_trades
+        - losing_trades
+        - total_pnl_sol
+        - max_consecutive_wins
+        - max_consecutive_losses
+        - current_consecutive_losses
+        - best_trade_pnl
+        - worst_trade_pnl
+        - avg_confidence
+        - last_updated
+      properties:
+        factor_name:
+          type: string
+          example: swap-momentum
+        total_signals:
+          type: integer
+          format: int64
+          description: Total number of signals produced
+          example: 150
+        signals_acted_on:
+          type: integer
+          format: int64
+          description: Number of signals that resulted in trades
+          example: 42
+        winning_trades:
+          type: integer
+          format: int64
+          example: 28
+        losing_trades:
+          type: integer
+          format: int64
+          example: 14
+        total_pnl_sol:
+          type: number
+          format: double
+          description: Cumulative P&L in SOL
+          example: 3.75
+        max_consecutive_wins:
+          type: integer
+          example: 7
+        max_consecutive_losses:
+          type: integer
+          example: 3
+        current_consecutive_losses:
+          type: integer
+          example: 0
+        best_trade_pnl:
+          type: number
+          format: double
+          description: Best single trade P&L in SOL
+          example: 1.2
+        worst_trade_pnl:
+          type: number
+          format: double
+          description: Worst single trade P&L in SOL
+          example: -0.45
+        avg_confidence:
+          type: number
+          format: double
+          description: Running average confidence of signals produced
+          example: 0.72
+        last_updated:
+          type: integer
+          format: int64
+          description: Unix timestamp of last update
+          example: 1707936000
+
+    FactorWithScorecard:
+      type: object
+      description: Factor configuration enriched with its attribution scorecard
+      required:
+        - name
+        - enabled
+        - role
+        - weight
+        - scorecard
+      properties:
+        name:
+          type: string
+          example: swap-momentum
+        enabled:
+          type: boolean
+          example: true
+        role:
+          $ref: "#/components/schemas/FactorRole"
+        weight:
+          type: number
+          format: double
+          example: 1.0
+        scorecard:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/FactorScorecard"
+          description: Attribution scorecard, or null if no data yet
+
+    CorrelationEntry:
+      type: object
+      description: Pairwise correlation between two factors for a specific token
+      required:
+        - factor_a
+        - factor_b
+        - token_mint
+        - correlation
+        - warning
+      properties:
+        factor_a:
+          type: string
+          example: swap-momentum
+        factor_b:
+          type: string
+          example: price-trend
+        token_mint:
+          type: string
+          example: 7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr
+        correlation:
+          type: number
+          format: double
+          minimum: -1
+          maximum: 1
+          description: Pearson correlation coefficient
+          example: 0.82
+        warning:
+          type: boolean
+          description: True if correlation exceeds the configured threshold
+          example: true
+
+    CorrelationMatrix:
+      type: object
+      description: Pairwise correlation matrix for all factors on a specific token
+      required:
+        - entries
+        - timestamp
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorrelationEntry"
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp when the matrix was computed
+          example: 1707936000
+
+    FactorSignalRecord:
+      type: object
+      description: Snapshot of a factor signal within a decision trace
+      required:
+        - factor_name
+        - direction
+        - confidence
+        - decayed_confidence
+        - expired
+        - metadata
+      properties:
+        factor_name:
+          type: string
+          example: swap-momentum
+        direction:
+          $ref: "#/components/schemas/Direction"
+        confidence:
+          type: number
+          format: double
+          example: 0.85
+        decayed_confidence:
+          type: number
+          format: double
+          description: Confidence after time-based decay
+          example: 0.72
+        expired:
+          type: boolean
+          example: false
+        metadata:
+          description: Factor-specific metadata snapshot
+
+    CompositionRecord:
+      type: object
+      description: Composition step result within a decision trace
+      required:
+        - direction
+        - confidence
+        - contributing_factors
+        - vetoed_by
+      properties:
+        direction:
+          $ref: "#/components/schemas/Direction"
+        confidence:
+          type: number
+          format: double
+          example: 0.78
+        contributing_factors:
+          type: array
+          items:
+            type: string
+          example: ["swap-momentum"]
+        vetoed_by:
+          type: string
+          nullable: true
+          example: null
+
+    RiskRecord:
+      type: object
+      description: Risk evaluation step result within a decision trace
+      required:
+        - approved
+        - reject_reason
+        - position_size_sol
+        - risk_checks
+      properties:
+        approved:
+          type: boolean
+          example: true
+        reject_reason:
+          type: string
+          nullable: true
+          example: null
+        position_size_sol:
+          type: number
+          format: double
+          example: 1.0
+        risk_checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskCheckResult"
+
+    RiskCheckResult:
+      type: object
+      description: Individual risk check within a decision trace
+      required:
+        - check_name
+        - passed
+        - details
+      properties:
+        check_name:
+          type: string
+          example: max_positions
+        passed:
+          type: boolean
+          example: true
+        details:
+          type: string
+          example: "2/10 positions used"
+
+    ExecutionRecord:
+      type: object
+      description: Execution step result within a decision trace
+      required:
+        - success
+        - tx_signature
+        - slippage_bps
+        - execution_time_ms
+      properties:
+        success:
+          type: boolean
+          example: true
+        tx_signature:
+          type: string
+          nullable: true
+          description: On-chain transaction signature (null for paper trades)
+          example: "5KtP...abc"
+        slippage_bps:
+          type: integer
+          description: Actual slippage in basis points
+          example: 15
+        execution_time_ms:
+          type: integer
+          format: int64
+          description: Execution latency in milliseconds
+          example: 250
+
+    FinalAction:
+      type: string
+      enum: [executed, risk_rejected, vetoed, no_signal, expired]
+      description: Terminal outcome of a decision trace
+
+    DecisionTrace:
+      type: object
+      description: Full audit trail for a single trading decision
+      required:
+        - trace_id
+        - token_mint
+        - timestamp
+        - factor_signals
+        - composition_result
+        - risk_result
+        - execution_result
+        - final_action
+      properties:
+        trace_id:
+          type: string
+          example: 6789abcd-1234-4abc-8def-000000000001
+        token_mint:
+          type: string
+          example: 7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp of the decision
+          example: 1707936000
+        factor_signals:
+          type: array
+          items:
+            $ref: "#/components/schemas/FactorSignalRecord"
+        composition_result:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/CompositionRecord"
+        risk_result:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/RiskRecord"
+        execution_result:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ExecutionRecord"
+        final_action:
+          $ref: "#/components/schemas/FinalAction"
+
+    EventType:
+      type: string
+      enum:
+        - signal
+        - composition_decision
+        - risk_decision
+        - trade_execution
+        - parameter_change
+        - factor_enabled
+        - factor_disabled
+        - strategy_reload
+        - position_opened
+        - position_closed
+      description: Category of event in the event store
+
+    Event:
+      type: object
+      description: A single entry in the append-only event log
+      required:
+        - id
+        - timestamp
+        - event_type
+        - payload
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Monotonically increasing event ID
+          example: 42
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp (seconds)
+          example: 1707936000
+        event_type:
+          $ref: "#/components/schemas/EventType"
+        payload:
+          description: Arbitrary JSON payload specific to the event type
+          example: { "action": "approved", "token": "BONK", "direction": "Buy" }
+
+    TrackedWallet:
+      type: object
+      description: A wallet address being monitored for trading activity
+      required:
+        - address
+        - nickname
+        - enabled
+      properties:
+        address:
+          type: string
+          description: Solana wallet address (base58)
+          example: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
+        nickname:
+          type: string
+          example: "alpha-whale"
+        enabled:
+          type: boolean
+          example: true
+        total_swaps_detected:
+          type: integer
+          format: int64
+          description: Number of swaps detected from this wallet
+          example: 37
+        last_activity:
+          type: string
+          nullable: true
+          description: ISO-8601 timestamp of last detected activity
+          example: "2025-02-14T10:30:00Z"
+
+    CompositionConfig:
+      type: object
+      description: Global composition settings
+      required:
+        - require_primary
+        - amplification_cap
+        - correlation_warning_threshold
+      properties:
+        require_primary:
+          type: boolean
+          description: Whether at least one primary signal is required
+          example: true
+        amplification_cap:
+          type: number
+          format: double
+          description: Maximum multiplier for confirmation boosts
+          example: 1.2
+        correlation_warning_threshold:
+          type: number
+          format: double
+          description: Pearson correlation threshold that triggers warnings
+          example: 0.7
+
+    RiskConfig:
+      type: object
+      description: Risk management configuration from strategy
+      required:
+        - max_position_sol
+        - max_open_positions
+        - stop_loss_pct
+        - take_profit_pct
+      properties:
+        max_position_sol:
+          type: number
+          format: double
+          description: Maximum position size in SOL
+          example: 1.0
+        max_open_positions:
+          type: integer
+          description: Maximum number of concurrent open positions
+          example: 3
+        stop_loss_pct:
+          type: number
+          format: double
+          description: Stop-loss percentage (e.g. -15.0 for -15%)
+          example: -15.0
+        take_profit_pct:
+          type: number
+          format: double
+          description: Take-profit percentage (e.g. 50.0 for +50%)
+          example: 50.0
+
+    StrategyMetadata:
+      type: object
+      description: Strategy identity metadata
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          example: multi-factor-v2
+        description:
+          type: string
+          example: "Multi-factor strategy with 5 alpha sources"
+
+    Strategy:
+      type: object
+      description: Complete strategy configuration (parsed from TOML)
+      required:
+        - metadata
+        - factors
+        - composition
+        - risk
+      properties:
+        metadata:
+          $ref: "#/components/schemas/StrategyMetadata"
+        factors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FactorConfig"
+        composition:
+          $ref: "#/components/schemas/CompositionConfig"
+        risk:
+          $ref: "#/components/schemas/RiskConfig"
+
+    FilterStateResponse:
+      type: object
+      description: H-infinity filter state for all layers
+      required:
+        - layers
+        - precision_active
+        - precision_ticks_remaining
+      properties:
+        layers:
+          type: array
+          items:
+            $ref: "#/components/schemas/FilterLayerState"
+        precision_active:
+          type: boolean
+          description: Whether precision mode is currently active
+          example: false
+        precision_ticks_remaining:
+          type: integer
+          description: Number of ticks remaining in precision mode
+          example: 0
+        precision_trigger:
+          type: string
+          description: What triggered precision mode (omitted when not active)
+          example: whale_detected
+
+    FilterLayerState:
+      type: object
+      description: State of a single H-infinity filter layer
+      required:
+        - name
+        - state
+        - p_matrix
+        - innovation
+        - innovation_variance
+        - gain
+        - r_effective
+        - reference_price
+        - gated
+        - inflated
+      properties:
+        name:
+          type: string
+          description: Layer name (fast, medium, slow)
+          example: fast
+        state:
+          type: array
+          items:
+            type: number
+            format: double
+          minItems: 2
+          maxItems: 2
+          description: "Filter state vector [position, velocity]"
+          example: [101.5, 0.02]
+        p_matrix:
+          type: array
+          items:
+            type: number
+            format: double
+          minItems: 4
+          maxItems: 4
+          description: "Covariance matrix [P11, P12, P21, P22]"
+          example: [0.01, 0.0, 0.0, 0.001]
+        innovation:
+          type: number
+          format: double
+          description: Latest measurement innovation (residual)
+          example: 0.05
+        innovation_variance:
+          type: number
+          format: double
+          description: Innovation variance (S matrix scalar)
+          example: 0.02
+        gain:
+          type: array
+          items:
+            type: number
+            format: double
+          minItems: 2
+          maxItems: 2
+          description: "Kalman gain vector [K1, K2]"
+          example: [0.5, 0.1]
+        r_effective:
+          type: number
+          format: double
+          description: Effective measurement noise (after adaptation)
+          example: 0.01
+        reference_price:
+          type: number
+          format: double
+          description: Reference price used for normalization
+          example: 100.0
+        gated:
+          type: boolean
+          description: Whether this layer's update was gated (suppressed)
+          example: false
+        inflated:
+          type: boolean
+          description: Whether covariance was inflated due to anomaly
+          example: false
+
+    ConfidenceBreakdownResponse:
+      type: object
+      description: Confidence score breakdown with all components
+      required:
+        - total_confidence
+        - filter_confidence
+        - components
+      properties:
+        total_confidence:
+          type: number
+          format: double
+          description: Final composite confidence score
+          example: 0.72
+        filter_confidence:
+          type: number
+          format: double
+          description: Filter-based confidence before multipliers
+          example: 0.65
+        components:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfidenceComponent"
+
+    ConfidenceComponent:
+      type: object
+      description: Individual confidence component
+      required:
+        - name
+        - value
+      properties:
+        name:
+          type: string
+          description: Component name
+          example: innovation_quality
+        value:
+          type: number
+          format: double
+          description: Component value
+          example: 0.85
+
+    PredictionInternalsResponse:
+      type: object
+      description: Per-horizon prediction diagnostics
+      required:
+        - horizons
+      properties:
+        horizons:
+          type: array
+          items:
+            $ref: "#/components/schemas/HorizonPrediction"
+
+    HorizonPrediction:
+      type: object
+      description: Prediction details for a single forecast horizon
+      required:
+        - horizon_secs
+        - branch
+        - predicted_price
+        - drift
+        - reversion_factor
+        - damping
+        - filter_uncertainty
+        - conformal_low
+        - conformal_high
+        - hurst_exponent
+        - prediction_source
+      properties:
+        horizon_secs:
+          type: integer
+          description: Forecast horizon in seconds
+          example: 300
+        branch:
+          type: string
+          description: Prediction branch used (e.g. short-term, long-term)
+          example: short-term
+        predicted_price:
+          type: number
+          format: double
+          description: Predicted price at this horizon
+          example: 102.5
+        drift:
+          type: number
+          format: double
+          description: Drift component of the prediction
+          example: 0.001
+        reversion_factor:
+          type: number
+          format: double
+          description: Mean-reversion factor applied
+          example: 0.15
+        damping:
+          type: number
+          format: double
+          description: Damping coefficient applied to the prediction
+          example: 0.95
+        filter_uncertainty:
+          type: number
+          format: double
+          description: Uncertainty from the filter state
+          example: 0.02
+        conformal_low:
+          type: number
+          format: double
+          description: Lower bound of conformal prediction interval
+          example: 100.5
+        conformal_high:
+          type: number
+          format: double
+          description: Upper bound of conformal prediction interval
+          example: 104.5
+        hurst_exponent:
+          type: number
+          format: double
+          description: Estimated Hurst exponent for this horizon
+          example: 0.52
+        prediction_source:
+          type: string
+          description: Source of the prediction (e.g. microstructure, filter)
+          example: microstructure
+
+    ConvergenceEvent:
+      type: object
+      description: A single convergence gate event
+      required:
+        - timestamp
+        - model_stress
+        - spectral_magnitude
+        - gate_blocked
+        - signals_suppressed
+      properties:
+        timestamp:
+          type: integer
+          format: int64
+          description: Unix timestamp of the event
+          example: 1707936000
+        model_stress:
+          type: number
+          format: double
+          description: Model stress level at the time
+          example: 0.45
+        spectral_magnitude:
+          type: number
+          format: double
+          description: Spectral event magnitude
+          example: 7.2
+        gate_blocked:
+          type: boolean
+          description: Whether the convergence gate blocked signals
+          example: true
+        signals_suppressed:
+          type: integer
+          format: int64
+          description: Number of signals suppressed by the gate
+          example: 3
+
+    ConvergenceHistoryResponse:
+      type: object
+      description: History of convergence gate events
+      required:
+        - events
+        - count
+      properties:
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConvergenceEvent"
+        count:
+          type: integer
+          description: Number of events returned
+          example: 10
+
+    ExecutionSummary:
+      type: object
+      description: Aggregate execution pipeline statistics
+      required:
+        - avg_slippage_bps
+        - avg_latency_ms
+        - avg_fill_quality
+        - total_executed
+        - total_cost_bps
+      properties:
+        avg_slippage_bps:
+          type: number
+          format: double
+          description: Average slippage in basis points
+          example: 12.5
+        avg_latency_ms:
+          type: number
+          format: double
+          description: Average execution latency in milliseconds
+          example: 45.0
+        avg_fill_quality:
+          type: number
+          format: double
+          description: Average fill quality (1.0 = perfect)
+          example: 0.98
+        total_executed:
+          type: integer
+          format: int64
+          description: Total number of executed orders
+          example: 25
+        total_cost_bps:
+          type: number
+          format: double
+          description: Total execution cost in basis points
+          example: 150.0
+
+    FactorSummary:
+      type: object
+      description: Summary of a factor with scorecard-derived fields
+      required:
+        - name
+        - enabled
+        - role
+        - weight
+        - win_rate
+        - total_pnl
+        - consecutive_losses
+        - total_signals
+        - avg_confidence
+      properties:
+        name:
+          type: string
+          example: swap-momentum
+        enabled:
+          type: boolean
+          example: true
+        role:
+          $ref: "#/components/schemas/FactorRole"
+        weight:
+          type: number
+          format: double
+          example: 1.0
+        win_rate:
+          type: number
+          format: double
+          description: Win rate across closed positions (0.0 to 1.0)
+          example: 0.67
+        total_pnl:
+          type: number
+          format: double
+          description: Total P&L in SOL
+          example: 3.75
+        consecutive_losses:
+          type: integer
+          description: Current consecutive loss streak
+          example: 0
+        total_signals:
+          type: integer
+          format: int64
+          description: Total signals produced by this factor
+          example: 150
+        avg_confidence:
+          type: number
+          format: double
+          description: Average signal confidence
+          example: 0.72

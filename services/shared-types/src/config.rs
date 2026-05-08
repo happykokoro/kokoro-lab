@@ -183,7 +183,12 @@ pub fn load_config<T: serde::de::DeserializeOwned>(path: impl AsRef<Path>) -> Re
     env_override(&mut table, "network", "rpc_url", "RPC_URL");
     env_override(&mut table, "network", "rpc_url", "SOLANA_RPC_URL");
     env_override(&mut table, "database", "url", "DATABASE_URL");
-    env_override(&mut table, "vault", "usdc_vault_address", "USDC_VAULT_ADDRESS");
+    env_override(
+        &mut table,
+        "vault",
+        "usdc_vault_address",
+        "USDC_VAULT_ADDRESS",
+    );
     env_override(&mut table, "vault", "usdc_mint", "USDC_MINT");
     env_override(&mut table, "platform", "url", "PLATFORM_URL");
     env_override(

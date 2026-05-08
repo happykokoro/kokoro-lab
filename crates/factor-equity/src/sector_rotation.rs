@@ -10,7 +10,9 @@ struct SectorRotationConfig {
     sectors: Vec<String>,
 }
 
-fn default_roc_period() -> usize { 20 }
+fn default_roc_period() -> usize {
+    20
+}
 fn default_sectors() -> Vec<String> {
     vec![
         "XLK".to_string(),
@@ -48,7 +50,8 @@ impl SectorRotationFactor {
     }
 
     pub fn from_params(params: &serde_json::Value) -> Self {
-        let config: SectorRotationConfig = serde_json::from_value(params.clone()).unwrap_or_default();
+        let config: SectorRotationConfig =
+            serde_json::from_value(params.clone()).unwrap_or_default();
         Self::new(config)
     }
 
@@ -85,9 +88,7 @@ impl AlphaFactor for SectorRotationFactor {
 
         self.tick_count += 1;
 
-        let history = self.histories
-            .entry(symbol.clone())
-            .or_default();
+        let history = self.histories.entry(symbol.clone()).or_default();
         history.push_back(close);
         // Keep enough history for ROC computation
         if history.len() > self.config.roc_period + 10 {
@@ -116,37 +117,25 @@ impl AlphaFactor for SectorRotationFactor {
 
         if symbol == &best.0 {
             let confidence = best.1.abs().min(1.0);
-            let signal = AlphaSignal::new(
-                self.name(),
-                symbol,
-                Direction::Buy,
-                confidence,
-                120,
-            )
-            .with_chain("alpaca")
-            .with_metadata(serde_json::json!({
-                "roc": best.1,
-                "sector": symbol,
-                "rank": "best",
-            }));
+            let signal = AlphaSignal::new(self.name(), symbol, Direction::Buy, confidence, 120)
+                .with_chain("alpaca")
+                .with_metadata(serde_json::json!({
+                    "roc": best.1,
+                    "sector": symbol,
+                    "rank": "best",
+                }));
             return Some(signal);
         }
 
         if symbol == &worst.0 {
             let confidence = worst.1.abs().min(1.0);
-            let signal = AlphaSignal::new(
-                self.name(),
-                symbol,
-                Direction::Sell,
-                confidence,
-                120,
-            )
-            .with_chain("alpaca")
-            .with_metadata(serde_json::json!({
-                "roc": worst.1,
-                "sector": symbol,
-                "rank": "worst",
-            }));
+            let signal = AlphaSignal::new(self.name(), symbol, Direction::Sell, confidence, 120)
+                .with_chain("alpaca")
+                .with_metadata(serde_json::json!({
+                    "roc": worst.1,
+                    "sector": symbol,
+                    "rank": "worst",
+                }));
             return Some(signal);
         }
 
@@ -155,7 +144,8 @@ impl AlphaFactor for SectorRotationFactor {
 
     fn warmup_complete(&self) -> bool {
         self.config.sectors.iter().all(|s| {
-            self.histories.get(s)
+            self.histories
+                .get(s)
                 .map(|h| h.len() > self.config.roc_period)
                 .unwrap_or(false)
         })
@@ -225,5 +215,4 @@ mod tests {
             assert_eq!(s.direction, Direction::Sell);
         }
     }
-
 }

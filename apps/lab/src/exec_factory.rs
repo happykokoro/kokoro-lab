@@ -217,43 +217,6 @@ impl ExecutionRegistry {
             Ok(Box::new(OptionsPaperBackend::new()))
         });
 
-        // Polymarket paper trading backend
-        #[cfg(feature = "polymarket")]
-        r.register_backend("polymarket-paper", |_slippage| {
-            Ok(Box::new(
-                polymarket_execution::PolymarketPaperBackend::default(),
-            ))
-        });
-
-        // Polymarket CLOB live backend (requires live-signing feature)
-        #[cfg(feature = "live-signing")]
-        r.register_backend("polymarket-clob", |_slippage| {
-            use std::sync::Arc;
-            let clob_url = std::env::var("POLYMARKET_CLOB_URL")
-                .unwrap_or_else(|_| "https://clob.polymarket.com".to_string());
-            let api_key = std::env::var("POLYMARKET_API_KEY")
-                .map_err(|_| anyhow::anyhow!("POLYMARKET_API_KEY required"))?;
-            let api_secret = std::env::var("POLYMARKET_API_SECRET")
-                .map_err(|_| anyhow::anyhow!("POLYMARKET_API_SECRET required"))?;
-            let passphrase = std::env::var("POLYMARKET_API_PASSPHRASE")
-                .map_err(|_| anyhow::anyhow!("POLYMARKET_API_PASSPHRASE required"))?;
-
-            let signer = polymarket_execution::LiveSigner::from_env()
-                .map_err(|e| anyhow::anyhow!("LiveSigner: {}", e))?;
-            let wallet_address = signer.address().to_string();
-
-            Ok(Box::new(polymarket_execution::ClobExecutor::new(
-                clob_url,
-                api_key,
-                api_secret,
-                passphrase,
-                wallet_address,
-                Box::new(signer),
-                polymarket_execution::PolymarketCostModel::default(),
-                Arc::new(polymarket_execution::OrderManager::new(50)),
-            )))
-        });
-
         r
     }
 

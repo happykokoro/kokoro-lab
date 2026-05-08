@@ -142,11 +142,11 @@ pub(crate) async fn run_pipeline(state: &AppState, input: FactorInput) {
         } else {
             0.0
         };
-        if let Err(reason) =
-            state
-                .universe()
-                .check_diversification(&token_mint, probation_positions, low_tier_exposure_pct)
-        {
+        if let Err(reason) = state.universe().check_diversification(
+            &token_mint,
+            probation_positions,
+            low_tier_exposure_pct,
+        ) {
             warn!(token = %token_mint, reason = %reason, "universe diversification check failed");
             trace.record_risk_rejection(&format!("universe: {}", reason), vec![]);
             state.trace_store().push(trace);

@@ -33,14 +33,36 @@ pub struct Amount {
 }
 
 impl Amount {
-    pub fn sol(value: f64) -> Self { Self { value, denomination: DenominationUnit::Sol } }
-    pub fn usd(value: f64) -> Self { Self { value, denomination: DenominationUnit::Usd } }
-    pub fn eth(value: f64) -> Self { Self { value, denomination: DenominationUnit::Eth } }
-    pub fn shares(value: f64) -> Self { Self { value, denomination: DenominationUnit::Shares } }
+    pub fn sol(value: f64) -> Self {
+        Self {
+            value,
+            denomination: DenominationUnit::Sol,
+        }
+    }
+    pub fn usd(value: f64) -> Self {
+        Self {
+            value,
+            denomination: DenominationUnit::Usd,
+        }
+    }
+    pub fn eth(value: f64) -> Self {
+        Self {
+            value,
+            denomination: DenominationUnit::Eth,
+        }
+    }
+    pub fn shares(value: f64) -> Self {
+        Self {
+            value,
+            denomination: DenominationUnit::Shares,
+        }
+    }
 }
 
 impl Default for Amount {
-    fn default() -> Self { Self::sol(0.0) }
+    fn default() -> Self {
+        Self::sol(0.0)
+    }
 }
 
 // === Cost Estimation ===
@@ -61,9 +83,15 @@ pub struct CostComponent {
 
 pub trait CostEstimate: Send + Sync {
     fn total_bps(&self) -> f64;
-    fn fixed_cost_native(&self) -> f64 { 0.0 }
-    fn denomination(&self) -> DenominationUnit { DenominationUnit::Sol }
-    fn components(&self) -> Vec<CostComponent> { vec![] }
+    fn fixed_cost_native(&self) -> f64 {
+        0.0
+    }
+    fn denomination(&self) -> DenominationUnit {
+        DenominationUnit::Sol
+    }
+    fn components(&self) -> Vec<CostComponent> {
+        vec![]
+    }
 }
 
 /// Context available during execution pipeline evaluation.
@@ -117,10 +145,26 @@ impl CostEstimate for CostModel {
     }
     fn components(&self) -> Vec<CostComponent> {
         vec![
-            CostComponent { name: "dex_fee".into(), value: self.dex_fee_bps, unit: CostUnit::Bps },
-            CostComponent { name: "slippage".into(), value: self.estimated_slippage_bps, unit: CostUnit::Bps },
-            CostComponent { name: "jito_tip".into(), value: self.jito_tip_lamports as f64, unit: CostUnit::NativeUnits },
-            CostComponent { name: "priority_fee".into(), value: self.priority_fee_lamports as f64, unit: CostUnit::NativeUnits },
+            CostComponent {
+                name: "dex_fee".into(),
+                value: self.dex_fee_bps,
+                unit: CostUnit::Bps,
+            },
+            CostComponent {
+                name: "slippage".into(),
+                value: self.estimated_slippage_bps,
+                unit: CostUnit::Bps,
+            },
+            CostComponent {
+                name: "jito_tip".into(),
+                value: self.jito_tip_lamports as f64,
+                unit: CostUnit::NativeUnits,
+            },
+            CostComponent {
+                name: "priority_fee".into(),
+                value: self.priority_fee_lamports as f64,
+                unit: CostUnit::NativeUnits,
+            },
         ]
     }
 }
@@ -133,7 +177,9 @@ pub struct SizeResult {
 }
 
 impl SizeResult {
-    pub fn amount_sol(&self) -> f64 { self.amount.value }
+    pub fn amount_sol(&self) -> f64 {
+        self.amount.value
+    }
 }
 
 /// Output of SlippageEstimator.
@@ -178,7 +224,9 @@ pub struct ValidatedOrder {
 }
 
 impl ValidatedOrder {
-    pub fn sized_amount_sol(&self) -> f64 { self.amount.value }
+    pub fn sized_amount_sol(&self) -> f64 {
+        self.amount.value
+    }
 }
 
 /// Result from an execution backend.
@@ -275,7 +323,9 @@ pub struct ExecutionHistoryEntry {
 }
 
 impl ExecutionHistoryEntry {
-    pub fn sized_amount_sol(&self) -> f64 { self.amount.value }
+    pub fn sized_amount_sol(&self) -> f64 {
+        self.amount.value
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

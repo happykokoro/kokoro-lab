@@ -114,7 +114,9 @@ mod tests {
 
     #[test]
     fn test_historical_var_basic() {
-        let returns = vec![-0.10, -0.05, -0.02, 0.01, 0.03, 0.05, 0.08, 0.10, 0.12, 0.15];
+        let returns = vec![
+            -0.10, -0.05, -0.02, 0.01, 0.03, 0.05, 0.08, 0.10, 0.12, 0.15,
+        ];
         let var = historical_var(&returns, 0.90);
         // 90% VaR with 10 returns: worst 10% = worst 1 return = -0.10
         assert!(var > 0.0, "Historical VaR should be positive, got {var}");

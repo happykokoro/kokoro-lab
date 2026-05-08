@@ -80,31 +80,6 @@ impl EventBus for PipelineBridge {
                 }
             }
 
-            // Accumulate polymarket markets in blackboard for API access
-            if factor_input.input_type == FactorInputType::PredictionMarket {
-                self.state
-                    .blackboard
-                    .set(&format!("last_event:stream:polymarket:{}", factor_input.token_mint), event.payload.clone());
-                // Maintain market list (append-only, capped)
-                let mut markets: Vec<serde_json::Value> = self.state
-                    .blackboard
-                    .get::<Vec<serde_json::Value>>("polymarket:markets")
-                    .unwrap_or_default();
-                // Replace existing entry or append
-                if let Some(pos) = markets.iter().position(|m| {
-                    m.get("condition_id").and_then(serde_json::Value::as_str) == Some(factor_input.token_mint.as_str())
-                }) {
-                    markets[pos] = event.payload.clone();
-                } else {
-                    markets.push(event.payload.clone());
-                }
-                // Cap at 200 markets
-                if markets.len() > 200 {
-                    markets = markets.split_off(markets.len() - 200);
-                }
-                self.state.blackboard.set("polymarket:markets", markets);
-            }
-
             run_pipeline(&self.state, factor_input).await;
         }
         Ok(())

@@ -10,8 +10,9 @@ pub fn markowitz_optimize(
 ) -> PortfolioResult {
     let n = expected_returns.len();
     let mu = DVector::from_row_slice(expected_returns);
-    let is_unconstrained =
-        constraints.min_weight <= 0.0 && constraints.max_weight >= 1.0 && constraints.fully_invested;
+    let is_unconstrained = constraints.min_weight <= 0.0
+        && constraints.max_weight >= 1.0
+        && constraints.fully_invested;
 
     let weights = if is_unconstrained {
         match target_return {
@@ -129,7 +130,13 @@ pub fn efficient_frontier(
     (0..n_points)
         .map(|i| {
             let target = min_ret + step * i as f64;
-            markowitz_optimize(expected_returns, cov_matrix, Some(target), risk_free_rate, constraints.clone())
+            markowitz_optimize(
+                expected_returns,
+                cov_matrix,
+                Some(target),
+                risk_free_rate,
+                constraints.clone(),
+            )
         })
         .collect()
 }

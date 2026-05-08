@@ -49,10 +49,7 @@ impl AlpacaRestClient {
         Ok(data.bars.unwrap_or_default())
     }
 
-    pub async fn fetch_latest_quote(
-        &self,
-        symbol: &str,
-    ) -> Result<serde_json::Value, String> {
+    pub async fn fetch_latest_quote(&self, symbol: &str) -> Result<serde_json::Value, String> {
         let url = format!(
             "{}/v2/stocks/{}/quotes/latest",
             self.config.base_url, symbol
@@ -65,9 +62,7 @@ impl AlpacaRestClient {
             .send()
             .await
             .map_err(|e| format!("fetch_latest_quote failed: {}", e))?;
-        resp.json()
-            .await
-            .map_err(|e| format!("parse error: {}", e))
+        resp.json().await.map_err(|e| format!("parse error: {}", e))
     }
 
     pub async fn fetch_account(&self) -> Result<serde_json::Value, String> {
@@ -80,9 +75,7 @@ impl AlpacaRestClient {
             .send()
             .await
             .map_err(|e| format!("fetch_account failed: {}", e))?;
-        resp.json()
-            .await
-            .map_err(|e| format!("parse error: {}", e))
+        resp.json().await.map_err(|e| format!("parse error: {}", e))
     }
 
     pub fn symbols(&self) -> &[String] {

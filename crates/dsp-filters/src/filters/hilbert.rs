@@ -303,5 +303,4 @@ mod tests {
             metrics_small.amplitude
         );
     }
-
 }

@@ -214,7 +214,7 @@ mod tests {
         // Trending series: Hurst should be > 0.5
         let trending: Vec<f64> = (0..100).map(|i| 100.0 + i as f64 * 0.5).collect();
         let score = classifier.compute_mean_reversion_score(&trending);
-        assert!(score >= 0.0 && score <= 1.0);
+        assert!((0.0..=1.0).contains(&score));
     }
 
     #[test]

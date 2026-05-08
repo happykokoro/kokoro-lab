@@ -14,8 +14,12 @@ struct CalendarSpreadConfig {
     ratio_threshold: f64,
 }
 
-fn default_lookback() -> usize { 20 }
-fn default_ratio_threshold() -> f64 { 1.15 }
+fn default_lookback() -> usize {
+    20
+}
+fn default_ratio_threshold() -> f64 {
+    1.15
+}
 
 impl Default for CalendarSpreadConfig {
     fn default() -> Self {
@@ -54,7 +58,8 @@ impl CalendarSpreadFactor {
     }
 
     pub fn from_params(params: &serde_json::Value) -> Self {
-        let config: CalendarSpreadConfig = serde_json::from_value(params.clone()).unwrap_or_default();
+        let config: CalendarSpreadConfig =
+            serde_json::from_value(params.clone()).unwrap_or_default();
         Self::new(config)
     }
 
@@ -70,9 +75,12 @@ impl CalendarSpreadFactor {
             return 0.0;
         }
         let n = self.ratio_history.len() as f64;
-        let variance = self.ratio_history.iter()
+        let variance = self
+            .ratio_history
+            .iter()
             .map(|r| (r - mean).powi(2))
-            .sum::<f64>() / n;
+            .sum::<f64>()
+            / n;
         variance.sqrt()
     }
 
@@ -249,7 +257,10 @@ mod tests {
         let sig = signal.unwrap();
         assert_eq!(sig.direction, Direction::Sell);
         let meta = &sig.metadata;
-        assert_eq!(meta["signal_type"].as_str().unwrap(), "sell_calendar_front_overpriced");
+        assert_eq!(
+            meta["signal_type"].as_str().unwrap(),
+            "sell_calendar_front_overpriced"
+        );
     }
 
     #[test]
@@ -270,7 +281,10 @@ mod tests {
         let sig = signal.unwrap();
         assert_eq!(sig.direction, Direction::Buy);
         let meta = &sig.metadata;
-        assert_eq!(meta["signal_type"].as_str().unwrap(), "buy_calendar_front_underpriced");
+        assert_eq!(
+            meta["signal_type"].as_str().unwrap(),
+            "buy_calendar_front_underpriced"
+        );
     }
 
     #[test]

@@ -2,8 +2,6 @@ pub mod alpaca;
 pub mod ib;
 pub mod jito;
 pub mod jupiter;
-#[cfg(feature = "polymarket")]
-pub mod polymarket;
 
 use std::path::Path;
 

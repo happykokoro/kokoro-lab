@@ -387,5 +387,4 @@ mod tests {
             ((requote_out_bad as f64 - original_out as f64) / original_out as f64).abs() * 100.0;
         assert!(deviation_pct_bad > 5.0); // exceeds threshold
     }
-
 }

@@ -38,13 +38,21 @@ pub struct PaperLegExecutor {
 
 impl PaperLegExecutor {
     pub fn new(slippage_bps: f64, fill_rate: f64, latency_ms: u64) -> Self {
-        Self { slippage_bps, fill_rate, latency_ms }
+        Self {
+            slippage_bps,
+            fill_rate,
+            latency_ms,
+        }
     }
 }
 
 impl Default for PaperLegExecutor {
     fn default() -> Self {
-        Self { slippage_bps: 10.0, fill_rate: 0.97, latency_ms: 20 }
+        Self {
+            slippage_bps: 10.0,
+            fill_rate: 0.97,
+            latency_ms: 20,
+        }
     }
 }
 
@@ -200,7 +208,11 @@ impl OptionsExecutor {
                 .zip(order.legs.iter())
                 .filter_map(|(lr, leg)| {
                     lr.fill_price.map(|p| {
-                        let sign = if leg.side == crate::types::LegSide::Buy { 1.0 } else { -1.0 };
+                        let sign = if leg.side == crate::types::LegSide::Buy {
+                            1.0
+                        } else {
+                            -1.0
+                        };
                         sign * p * leg.quantity as f64
                     })
                 })

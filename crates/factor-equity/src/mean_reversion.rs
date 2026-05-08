@@ -10,8 +10,12 @@ struct MeanReversionConfig {
     num_std_devs: f64,
 }
 
-fn default_window_size() -> usize { 20 }
-fn default_num_std_devs() -> f64 { 2.0 }
+fn default_window_size() -> usize {
+    20
+}
+fn default_num_std_devs() -> f64 {
+    2.0
+}
 
 impl Default for MeanReversionConfig {
     fn default() -> Self {
@@ -40,7 +44,8 @@ impl MeanReversionFactor {
     }
 
     pub fn from_params(params: &serde_json::Value) -> Self {
-        let config: MeanReversionConfig = serde_json::from_value(params.clone()).unwrap_or_default();
+        let config: MeanReversionConfig =
+            serde_json::from_value(params.clone()).unwrap_or_default();
         Self::new(config)
     }
 
@@ -56,9 +61,8 @@ impl MeanReversionFactor {
         if self.prices.len() < 2 {
             return 0.0;
         }
-        let variance = self.prices.iter()
-            .map(|p| (p - mean).powi(2))
-            .sum::<f64>() / self.prices.len() as f64;
+        let variance =
+            self.prices.iter().map(|p| (p - mean).powi(2)).sum::<f64>() / self.prices.len() as f64;
         variance.sqrt()
     }
 }
@@ -180,7 +184,9 @@ mod tests {
             factor.process(&make_equity_input("AAPL", 100.0));
         }
         // Add some variance
-        for &p in &[101.0, 99.0, 102.0, 98.0, 101.0, 99.0, 100.0, 101.0, 99.0, 100.0] {
+        for &p in &[
+            101.0, 99.0, 102.0, 98.0, 101.0, 99.0, 100.0, 101.0, 99.0, 100.0,
+        ] {
             factor.process(&make_equity_input("AAPL", p));
         }
 
@@ -198,7 +204,9 @@ mod tests {
         }));
 
         // Fill with varying prices to get meaningful std dev
-        for &p in &[99.0, 101.0, 98.0, 102.0, 99.0, 101.0, 100.0, 99.0, 101.0, 100.0] {
+        for &p in &[
+            99.0, 101.0, 98.0, 102.0, 99.0, 101.0, 100.0, 99.0, 101.0, 100.0,
+        ] {
             factor.process(&make_equity_input("AAPL", p));
         }
 
@@ -207,5 +215,4 @@ mod tests {
         assert!(signal.is_some(), "Expected sell signal above upper band");
         assert_eq!(signal.unwrap().direction, Direction::Sell);
     }
-
 }

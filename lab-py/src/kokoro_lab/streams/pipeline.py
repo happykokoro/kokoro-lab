@@ -31,7 +31,6 @@ INPUT_TYPE_TO_STREAM: dict[str, str] = {
     "depth_update": "stream:pool-state",
     "equity_bar": "stream:equity-bars",
     "social_sentiment": "stream:social-sentiment",
-    "prediction_market": "stream:polymarket",
 }
 
 

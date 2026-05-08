@@ -34,10 +34,7 @@ impl TelegramAdapter {
     }
 
     fn api_url(&self, method: &str) -> String {
-        format!(
-            "https://api.telegram.org/bot{}/{}",
-            self.bot_token, method
-        )
+        format!("https://api.telegram.org/bot{}/{}", self.bot_token, method)
     }
 
     async fn get_updates(&self) -> Result<Vec<String>> {
@@ -109,10 +106,8 @@ impl TelegramAdapter {
 
         // Advance offset so we don't re-process the same updates
         if max_update_id > offset {
-            self.last_update_offset.store(
-                max_update_id + 1,
-                std::sync::atomic::Ordering::Relaxed,
-            );
+            self.last_update_offset
+                .store(max_update_id + 1, std::sync::atomic::Ordering::Relaxed);
         }
 
         debug!("Telegram: fetched {} messages", texts.len());

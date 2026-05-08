@@ -259,7 +259,8 @@ fn test_jito_rpc_response_parsing() {
     assert_eq!(val["result"], "bundle-id-123");
     assert!(val["error"].is_null());
 
-    let error_json = r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Invalid request"}}"#;
+    let error_json =
+        r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Invalid request"}}"#;
     let val: serde_json::Value = serde_json::from_str(error_json).unwrap();
     assert!(val["result"].is_null());
     assert!(!val["error"].is_null());

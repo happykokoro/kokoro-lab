@@ -193,10 +193,7 @@ fn parse_diagnostics_file(path: &str, max_ticks: usize) -> Vec<TickSnapshot> {
         };
 
         let tick = TickSnapshot {
-            tick: value
-                .get("tick_num")
-                .and_then(|v| v.as_u64())
-                .unwrap_or(0) as usize,
+            tick: value.get("tick_num").and_then(|v| v.as_u64()).unwrap_or(0) as usize,
             timestamp: value
                 .get("timestamp")
                 .and_then(|v| v.as_f64())
@@ -210,9 +207,7 @@ fn parse_diagnostics_file(path: &str, max_ticks: usize) -> Vec<TickSnapshot> {
                 .get("confidence")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(0.0),
-            model_stress: value
-                .get("signal_model_stress")
-                .and_then(|v| v.as_f64()),
+            model_stress: value.get("signal_model_stress").and_then(|v| v.as_f64()),
             spectral_magnitude: value
                 .get("signal_spectral_magnitude")
                 .and_then(|v| v.as_f64()),
@@ -223,9 +218,7 @@ fn parse_diagnostics_file(path: &str, max_ticks: usize) -> Vec<TickSnapshot> {
             order_flow_momentum: value
                 .get("signal_order_flow_momentum")
                 .and_then(|v| v.as_f64()),
-            whale_pressure: value
-                .get("signal_whale_pressure")
-                .and_then(|v| v.as_f64()),
+            whale_pressure: value.get("signal_whale_pressure").and_then(|v| v.as_f64()),
         };
         ticks.push(tick);
 

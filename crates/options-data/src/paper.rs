@@ -25,11 +25,32 @@ pub fn generate_synthetic_chain(
                 .format("%Y-%m-%d")
                 .to_string();
 
-            let calls = build_contracts(underlying_price, t, config.risk_free_rate, iv, OptionType::Call, &expiration);
-            let puts = build_contracts(underlying_price, t, config.risk_free_rate, iv, OptionType::Put, &expiration);
+            let calls = build_contracts(
+                underlying_price,
+                t,
+                config.risk_free_rate,
+                iv,
+                OptionType::Call,
+                &expiration,
+            );
+            let puts = build_contracts(
+                underlying_price,
+                t,
+                config.risk_free_rate,
+                iv,
+                OptionType::Put,
+                &expiration,
+            );
 
             // Compute ATM IV: recover IV from the ATM call price using NR solver
-            let atm_call_price = black_scholes(underlying_price, underlying_price, t, config.risk_free_rate, iv, OptionType::Call);
+            let atm_call_price = black_scholes(
+                underlying_price,
+                underlying_price,
+                t,
+                config.risk_free_rate,
+                iv,
+                OptionType::Call,
+            );
             let atm_iv = implied_vol(
                 underlying_price,
                 underlying_price,
@@ -47,11 +68,45 @@ pub fn generate_synthetic_chain(
             let call_25d_strike = underlying_price * 1.10;
             let put_25d_strike = underlying_price * 0.90;
 
-            let call_25d_price = black_scholes(underlying_price, call_25d_strike, t, config.risk_free_rate, iv * 0.95, OptionType::Call);
-            let put_25d_price = black_scholes(underlying_price, put_25d_strike, t, config.risk_free_rate, iv * 1.05, OptionType::Put);
+            let call_25d_price = black_scholes(
+                underlying_price,
+                call_25d_strike,
+                t,
+                config.risk_free_rate,
+                iv * 0.95,
+                OptionType::Call,
+            );
+            let put_25d_price = black_scholes(
+                underlying_price,
+                put_25d_strike,
+                t,
+                config.risk_free_rate,
+                iv * 1.05,
+                OptionType::Put,
+            );
 
-            let call_25d_iv = implied_vol(underlying_price, call_25d_strike, t, config.risk_free_rate, call_25d_price, OptionType::Call, 50, 1e-6).unwrap_or(iv * 0.95);
-            let put_25d_iv = implied_vol(underlying_price, put_25d_strike, t, config.risk_free_rate, put_25d_price, OptionType::Put, 50, 1e-6).unwrap_or(iv * 1.05);
+            let call_25d_iv = implied_vol(
+                underlying_price,
+                call_25d_strike,
+                t,
+                config.risk_free_rate,
+                call_25d_price,
+                OptionType::Call,
+                50,
+                1e-6,
+            )
+            .unwrap_or(iv * 0.95);
+            let put_25d_iv = implied_vol(
+                underlying_price,
+                put_25d_strike,
+                t,
+                config.risk_free_rate,
+                put_25d_price,
+                OptionType::Put,
+                50,
+                1e-6,
+            )
+            .unwrap_or(iv * 1.05);
 
             let skew_25d = call_25d_iv - put_25d_iv;
 
@@ -154,9 +209,17 @@ mod tests {
     #[test]
     fn test_atm_iv_near_base() {
         let chain = generate_synthetic_chain("SPY", 500.0, 0.20, &default_config());
-        let exp30 = chain.expirations.iter().find(|e| e.dte as u32 == 30).unwrap();
+        let exp30 = chain
+            .expirations
+            .iter()
+            .find(|e| e.dte as u32 == 30)
+            .unwrap();
         // ATM IV should be close to base IV (allow some term structure adjustment)
-        assert!(exp30.atm_iv > 0.15 && exp30.atm_iv < 0.30, "ATM IV: {}", exp30.atm_iv);
+        assert!(
+            exp30.atm_iv > 0.15 && exp30.atm_iv < 0.30,
+            "ATM IV: {}",
+            exp30.atm_iv
+        );
     }
 
     #[test]
@@ -164,7 +227,11 @@ mod tests {
         let chain = generate_synthetic_chain("SPY", 500.0, 0.20, &default_config());
         let exp = &chain.expirations[0];
         for c in &exp.calls {
-            assert!(c.delta >= 0.0 && c.delta <= 1.0, "call delta out of range: {}", c.delta);
+            assert!(
+                c.delta >= 0.0 && c.delta <= 1.0,
+                "call delta out of range: {}",
+                c.delta
+            );
         }
     }
 
@@ -173,7 +240,11 @@ mod tests {
         let chain = generate_synthetic_chain("SPY", 500.0, 0.20, &default_config());
         let exp = &chain.expirations[0];
         for p in &exp.puts {
-            assert!(p.delta >= -1.0 && p.delta <= 0.0, "put delta out of range: {}", p.delta);
+            assert!(
+                p.delta >= -1.0 && p.delta <= 0.0,
+                "put delta out of range: {}",
+                p.delta
+            );
         }
     }
 }

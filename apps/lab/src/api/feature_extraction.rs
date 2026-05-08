@@ -14,9 +14,10 @@ pub(crate) async fn features_endpoint(
     let entropy_bins = body.entropy_bins.unwrap_or(10);
 
     if body.prices.len() > MAX_PRICES_LEN {
-        return Err(AppError::bad_request(
-            format!("prices length {} exceeds maximum {MAX_PRICES_LEN}", body.prices.len()),
-        ));
+        return Err(AppError::bad_request(format!(
+            "prices length {} exceeds maximum {MAX_PRICES_LEN}",
+            body.prices.len()
+        )));
     }
 
     let min_required = window.max(roc_lookback + 1);

@@ -251,7 +251,11 @@ mod tests {
     fn test_simulate_binary() {
         // Mean converges to true probability
         let result = simulate_binary(0.7, 10_000, Some(42));
-        assert!((result.mean - 0.7).abs() < 0.05, "Mean {} should be near 0.7", result.mean);
+        assert!(
+            (result.mean - 0.7).abs() < 0.05,
+            "Mean {} should be near 0.7",
+            result.mean
+        );
         assert_eq!(result.num_paths, 10_000);
 
         // Confidence interval brackets the mean
@@ -336,7 +340,10 @@ mod tests {
         let paths = result.paths.as_ref().unwrap();
         assert_eq!(paths.len(), 100); // capped at 100
         assert_eq!(paths[0].len(), 51); // s0 + 50 steps
-        assert!((paths[0][0] - 100.0).abs() < 1e-10, "First path should start at s0");
+        assert!(
+            (paths[0][0] - 100.0).abs() < 1e-10,
+            "First path should start at s0"
+        );
     }
 
     #[test]

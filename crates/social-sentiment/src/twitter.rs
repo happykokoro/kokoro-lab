@@ -25,7 +25,7 @@ impl TwitterAdapter {
             bearer_token,
             client: reqwest::Client::new(),
             rate_limiter: RateLimiter::new(60), // 1 request/symbol/minute
-            cache: SentimentCache::new(300),     // cache 5 minutes
+            cache: SentimentCache::new(300),    // cache 5 minutes
             anthropic_key,
         })
     }

@@ -10,8 +10,12 @@ struct VolSurfaceConfig {
     deviation_threshold: f64,
 }
 
-fn default_iv_lookback() -> usize { 20 }
-fn default_deviation_threshold() -> f64 { 0.1 }
+fn default_iv_lookback() -> usize {
+    20
+}
+fn default_deviation_threshold() -> f64 {
+    0.1
+}
 
 impl Default for VolSurfaceConfig {
     fn default() -> Self {
@@ -187,5 +191,4 @@ mod tests {
         assert!(signal.is_some());
         assert_eq!(signal.unwrap().direction, Direction::Sell);
     }
-
 }

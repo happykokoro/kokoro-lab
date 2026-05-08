@@ -40,22 +40,21 @@ impl Copula for GaussianCopula {
         (0..n)
             .map(|_| {
                 // Generate independent standard normals
-                let z: Vec<f64> = (0..self.dim).map(|_| {
-                    // Box-Muller transform
-                    let u1: f64 = rng.gen::<f64>().max(1e-15);
-                    let u2: f64 = rng.gen();
-                    (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
-                }).collect();
+                let z: Vec<f64> = (0..self.dim)
+                    .map(|_| {
+                        // Box-Muller transform
+                        let u1: f64 = rng.gen::<f64>().max(1e-15);
+                        let u2: f64 = rng.gen();
+                        (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
+                    })
+                    .collect();
 
                 // Correlate via Cholesky
                 let z_vec = nalgebra::DVector::from_vec(z);
                 let correlated = &chol * z_vec;
 
                 // Transform to uniform via normal CDF
-                correlated
-                    .iter()
-                    .map(|&x| normal.cdf(x))
-                    .collect()
+                correlated.iter().map(|&x| normal.cdf(x)).collect()
             })
             .collect()
     }
@@ -63,10 +62,13 @@ impl Copula for GaussianCopula {
     fn pdf(&self, u: &[f64]) -> f64 {
         let normal = Normal::new(0.0, 1.0).unwrap();
         // Transform u -> z via inverse normal CDF
-        let z: Vec<f64> = u.iter().map(|&ui| {
-            let clamped = ui.clamp(1e-10, 1.0 - 1e-10);
-            normal.inverse_cdf(clamped)
-        }).collect();
+        let z: Vec<f64> = u
+            .iter()
+            .map(|&ui| {
+                let clamped = ui.clamp(1e-10, 1.0 - 1e-10);
+                normal.inverse_cdf(clamped)
+            })
+            .collect();
 
         let det = self.correlation.determinant();
         if det <= 0.0 {
@@ -74,8 +76,13 @@ impl Copula for GaussianCopula {
         }
 
         let z_vec = nalgebra::DVector::from_vec(z.clone());
-        let corr_inv = self.correlation.clone().try_inverse().unwrap_or_else(|| DMatrix::identity(self.dim, self.dim));
-        let exponent = z_vec.transpose() * (&corr_inv - DMatrix::identity(self.dim, self.dim)) * &z_vec;
+        let corr_inv = self
+            .correlation
+            .clone()
+            .try_inverse()
+            .unwrap_or_else(|| DMatrix::identity(self.dim, self.dim));
+        let exponent =
+            z_vec.transpose() * (&corr_inv - DMatrix::identity(self.dim, self.dim)) * &z_vec;
 
         det.powf(-0.5) * (-0.5 * exponent[(0, 0)]).exp()
     }
@@ -119,19 +126,23 @@ impl Copula for StudentTCopula {
         (0..n)
             .map(|_| {
                 // Generate independent standard normals
-                let z: Vec<f64> = (0..self.dim).map(|_| {
-                    let u1: f64 = rng.gen::<f64>().max(1e-15);
-                    let u2: f64 = rng.gen();
-                    (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
-                }).collect();
+                let z: Vec<f64> = (0..self.dim)
+                    .map(|_| {
+                        let u1: f64 = rng.gen::<f64>().max(1e-15);
+                        let u2: f64 = rng.gen();
+                        (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
+                    })
+                    .collect();
 
                 // Chi-squared via sum of squared normals
-                let chi2: f64 = (0..self.df as usize).map(|_| {
-                    let u1: f64 = rng.gen::<f64>().max(1e-15);
-                    let u2: f64 = rng.gen();
-                    let n = (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
-                    n * n
-                }).sum();
+                let chi2: f64 = (0..self.df as usize)
+                    .map(|_| {
+                        let u1: f64 = rng.gen::<f64>().max(1e-15);
+                        let u2: f64 = rng.gen();
+                        let n = (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+                        n * n
+                    })
+                    .sum();
 
                 let w = (self.df / chi2).sqrt();
 
@@ -158,10 +169,13 @@ impl Copula for StudentTCopula {
         let t_dist = StudentsTDist::new(0.0, 1.0, self.df).unwrap();
 
         // Transform u -> t via Student-t inverse CDF
-        let t: Vec<f64> = u.iter().map(|&ui| {
-            let clamped = ui.clamp(1e-10, 1.0 - 1e-10);
-            t_dist.inverse_cdf(clamped)
-        }).collect();
+        let t: Vec<f64> = u
+            .iter()
+            .map(|&ui| {
+                let clamped = ui.clamp(1e-10, 1.0 - 1e-10);
+                t_dist.inverse_cdf(clamped)
+            })
+            .collect();
 
         let det = self.correlation.determinant();
         if det <= 0.0 {
@@ -169,7 +183,11 @@ impl Copula for StudentTCopula {
         }
 
         let t_vec = nalgebra::DVector::from_vec(t.clone());
-        let corr_inv = self.correlation.clone().try_inverse().unwrap_or_else(|| DMatrix::identity(self.dim, self.dim));
+        let corr_inv = self
+            .correlation
+            .clone()
+            .try_inverse()
+            .unwrap_or_else(|| DMatrix::identity(self.dim, self.dim));
         let quad = (t_vec.transpose() * &corr_inv * &t_vec)[(0, 0)];
         let n = self.dim as f64;
         let v = self.df;
@@ -191,7 +209,8 @@ impl Copula for StudentTCopula {
             - 0.5 * det.ln()
             - (v + n) / 2.0 * (1.0 + quad / v).ln();
 
-        let log_denominator: f64 = t.iter()
+        let log_denominator: f64 = t
+            .iter()
             .map(|&ti| -(v + 1.0) / 2.0 * (1.0 + ti * ti / v).ln())
             .sum();
 
@@ -229,7 +248,8 @@ impl Copula for ClaytonCopula {
                 let u1: f64 = rng.gen::<f64>().max(1e-10);
                 let t: f64 = rng.gen::<f64>().max(1e-10);
                 // Conditional inversion: u2 = (u1^(-theta) * (t^(-theta/(1+theta)) - 1) + 1)^(-1/theta)
-                let u2 = (u1.powf(-self.theta) * (t.powf(-self.theta / (1.0 + self.theta)) - 1.0) + 1.0)
+                let u2 = (u1.powf(-self.theta) * (t.powf(-self.theta / (1.0 + self.theta)) - 1.0)
+                    + 1.0)
                     .powf(-1.0 / self.theta)
                     .clamp(1e-10, 1.0 - 1e-10);
                 vec![u1, u2]
@@ -273,7 +293,10 @@ mod tests {
         assert_eq!(g_samples[0].len(), 2);
         for sample in &g_samples {
             for &u in sample {
-                assert!(u >= 0.0 && u <= 1.0, "Gaussian sample {u} outside [0,1]");
+                assert!(
+                    (0.0..=1.0).contains(&u),
+                    "Gaussian sample {u} outside [0,1]"
+                );
             }
         }
 
@@ -292,10 +315,16 @@ mod tests {
     fn test_copula_pdf_positive() {
         let corr = DMatrix::from_row_slice(2, 2, &[1.0, 0.3, 0.3, 1.0]);
         let gaussian = GaussianCopula::new(corr);
-        assert!(gaussian.pdf(&[0.5, 0.5]) > 0.0, "Gaussian PDF should be positive");
+        assert!(
+            gaussian.pdf(&[0.5, 0.5]) > 0.0,
+            "Gaussian PDF should be positive"
+        );
 
         let clayton = ClaytonCopula::new(1.5);
-        assert!(clayton.pdf(&[0.3, 0.7]) > 0.0, "Clayton PDF should be positive");
+        assert!(
+            clayton.pdf(&[0.3, 0.7]) > 0.0,
+            "Clayton PDF should be positive"
+        );
     }
 
     #[test]
@@ -326,5 +355,4 @@ mod tests {
             "Student-t(df=100) pdf={t_pdf} should be close to Gaussian pdf={g_pdf}, ratio={ratio}"
         );
     }
-
 }

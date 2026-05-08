@@ -1,12 +1,12 @@
-mod vol_surface;
-mod skew;
-mod gamma_scalping;
 mod calendar_spread;
+mod gamma_scalping;
+mod skew;
+mod vol_surface;
 
-pub use vol_surface::VolSurfaceFactor;
-pub use skew::SkewFactor;
-pub use gamma_scalping::GammaScalpingFactor;
 pub use calendar_spread::CalendarSpreadFactor;
+pub use gamma_scalping::GammaScalpingFactor;
+pub use skew::SkewFactor;
+pub use vol_surface::VolSurfaceFactor;
 
 use factor_core::AlphaFactor;
 

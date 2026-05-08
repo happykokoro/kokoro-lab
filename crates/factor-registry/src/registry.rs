@@ -59,50 +59,30 @@ impl FactorRegistry {
         // NOTE: "consensus" factor requires a shared ContributionStore
         // and is instantiated via create_consensus_factor() instead.
 
-        #[cfg(feature = "factor-polymarket")]
-        {
-            registry.register("polymarket-arb", |params| {
-                let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("arb")));
-                factor_polymarket::create_from_params(&p)
-            });
-            registry.register("polymarket-probability", |params| {
-                let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("probability")));
-                factor_polymarket::create_from_params(&p)
-            });
-            registry.register("polymarket-market-making", |params| {
-                let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("market-making")));
-                factor_polymarket::create_from_params(&p)
-            });
-            registry.register("polymarket-copula-mispricing", |params| {
-                let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("copula-mispricing")));
-                factor_polymarket::create_from_params(&p)
-            });
-        }
-
         #[cfg(feature = "factor-equity")]
         {
             registry.register("equity-momentum", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("momentum")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("momentum")));
                 factor_equity::create_from_params(&p)
             });
             registry.register("equity-mean-reversion", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("mean-reversion")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("mean-reversion")));
                 factor_equity::create_from_params(&p)
             });
             registry.register("equity-pairs", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("pairs")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("pairs")));
                 factor_equity::create_from_params(&p)
             });
             registry.register("equity-sector-rotation", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("sector-rotation")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("sector-rotation")));
                 factor_equity::create_from_params(&p)
             });
         }
@@ -111,22 +91,26 @@ impl FactorRegistry {
         {
             registry.register("options-vol-surface", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("vol-surface")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("vol-surface")));
                 factor_options::create_from_params(&p)
             });
             registry.register("options-skew", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("skew")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("skew")));
                 factor_options::create_from_params(&p)
             });
             registry.register("options-gamma-scalping", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("gamma-scalping")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("gamma-scalping")));
                 factor_options::create_from_params(&p)
             });
             registry.register("options-calendar-spread", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("calendar-spread")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("calendar-spread")));
                 factor_options::create_from_params(&p)
             });
         }
@@ -135,7 +119,8 @@ impl FactorRegistry {
         {
             registry.register("forex-carry", |params| {
                 let mut p = params.clone();
-                p.as_object_mut().map(|m| m.insert("variant".to_string(), serde_json::json!("carry")));
+                p.as_object_mut()
+                    .map(|m| m.insert("variant".to_string(), serde_json::json!("carry")));
                 factor_forex::create_from_params(&p)
             });
         }

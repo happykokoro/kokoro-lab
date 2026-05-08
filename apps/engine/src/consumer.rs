@@ -241,9 +241,7 @@ async fn run_pipeline(state: &EngineState, input: FactorInput) {
                 // Mirror closed status into the engine's position DashMap.
                 for id in &closed_ids {
                     if let Some(mut entry) = state.positions.get_mut(id.as_str()) {
-                        if let Some(risk_pos) =
-                            state.risk_positions.get_position_by_id(id).await
-                        {
+                        if let Some(risk_pos) = state.risk_positions.get_position_by_id(id).await {
                             entry.status = risk_pos.status;
                             entry.pnl_sol = risk_pos.pnl_sol;
                             entry.pnl_pct = risk_pos.pnl_pct;
@@ -449,9 +447,7 @@ async fn run_pipeline(state: &EngineState, input: FactorInput) {
                                 let mut pnl = state.daily_pnl.write().await;
                                 *pnl -= result.fee_sol; // fees reduce PnL
                                 if *pnl <= state.max_daily_loss {
-                                    state
-                                        .emergency_stop
-                                        .store(true, Ordering::Relaxed);
+                                    state.emergency_stop.store(true, Ordering::Relaxed);
                                     warn!(
                                         daily_pnl = *pnl,
                                         max_daily_loss = state.max_daily_loss,
@@ -463,30 +459,35 @@ async fn run_pipeline(state: &EngineState, input: FactorInput) {
                             // Record attribution for each contributing factor.
                             // Entry-side attribution: cost is fee_sol (negative PnL at entry).
                             for factor_name in &composed.contributing_factors {
-                                state.attribution.record_signal(factor_name, composed.confidence);
-                                state.attribution.record_trade(
-                                    &attribution::TradeAttribution {
+                                state
+                                    .attribution
+                                    .record_signal(factor_name, composed.confidence);
+                                state
+                                    .attribution
+                                    .record_trade(&attribution::TradeAttribution {
                                         factor_name: factor_name.clone(),
                                         token_mint: signal.token_mint.clone(),
                                         direction: match composed.direction {
-                                            factor_core::Direction::Buy => factor_core::Direction::Buy,
-                                            factor_core::Direction::Sell => factor_core::Direction::Sell,
-                                            factor_core::Direction::Hold => factor_core::Direction::Hold,
+                                            factor_core::Direction::Buy => {
+                                                factor_core::Direction::Buy
+                                            }
+                                            factor_core::Direction::Sell => {
+                                                factor_core::Direction::Sell
+                                            }
+                                            factor_core::Direction::Hold => {
+                                                factor_core::Direction::Hold
+                                            }
                                         },
                                         pnl_sol: -result.fee_sol,
                                         confidence_at_signal: composed.confidence,
                                         timestamp: chrono::Utc::now().timestamp(),
-                                    },
-                                );
+                                    });
                             }
 
                             // Update equity curve history.
                             {
-                                let total_pnl: f64 = state
-                                    .positions
-                                    .iter()
-                                    .map(|e| e.value().pnl_sol)
-                                    .sum();
+                                let total_pnl: f64 =
+                                    state.positions.iter().map(|e| e.value().pnl_sol).sum();
                                 let mut equity = state.equity_history.lock().await;
                                 equity.push(crate::state::EquityPoint {
                                     timestamp: chrono::Utc::now().timestamp(),

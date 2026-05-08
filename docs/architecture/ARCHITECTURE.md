@@ -26,7 +26,7 @@ Solana Blockchain (WebSocket + RPC)
 |          Redis Streams (11 active)            |
 | swaps | price-updates | ofi-updates          |
 | cluster-events | token-discovery             |
-| pool-state | polymarket | equity-bars          |
+| pool-state | equity-bars                      |
 | approved-signals | arb-opportunities          |
 └────────────────────┬─────────────────────────┘
                      |
@@ -187,7 +187,6 @@ Handlers in `apps/lab/src/api/diagnostics.rs` extract from `AppState.active_sign
 | `stream:approved-signals`  | lab/engine                      | (future executor)    | `TradingSignal`          |
 | `stream:arb-opportunities` | arb scanner                     | arb executor         | Arbitrage opportunities  |
 | `stream:pool-state`        | pricing-service                 | lab                  | Pool state snapshots     |
-| `stream:polymarket`        | polymarket-data adapter         | lab                  | Prediction market data   |
 | `stream:equity-bars`       | equity-data adapter             | lab                  | Equity bar data          |
 | `stream:social-sentiment`  | social-sentiment adapter        | lab                  | Social sentiment data    |
 
@@ -221,7 +220,6 @@ The following are preserved in `deferred/` and excluded from the workspace build
 | `position-tracker/`                                                | Migrated to `crates/positions/`                         |
 | `arbitrage-scanner/`, `arbitrage-executor/`, `arbitrage-backtest/` | Merged into `crates/arbitrage/`                         |
 | `contract/`                                                        | Anchor smart contract, maintained independently         |
-| `polymarket-arb/`                                                  | Standalone, unrelated to core alpha framework           |
 
 ## Infrastructure
 

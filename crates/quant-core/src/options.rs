@@ -42,7 +42,14 @@ pub fn black_scholes(s: f64, k: f64, t: f64, r: f64, sigma: f64, option_type: Op
 }
 
 /// Compute all analytical Greeks for a European option.
-pub fn greeks(s: f64, k: f64, t: f64, r: f64, sigma: f64, option_type: OptionType) -> OptionPricing {
+pub fn greeks(
+    s: f64,
+    k: f64,
+    t: f64,
+    r: f64,
+    sigma: f64,
+    option_type: OptionType,
+) -> OptionPricing {
     let n = Normal::new(0.0, 1.0).unwrap();
     let d1_val = d1(s, k, t, r, sigma);
     let d2_val = d2(s, k, t, r, sigma);
@@ -66,12 +73,8 @@ pub fn greeks(s: f64, k: f64, t: f64, r: f64, sigma: f64, option_type: OptionTyp
     let gamma = nd1_pdf / (s * sigma * sqrt_t);
 
     let theta = match option_type {
-        OptionType::Call => {
-            -(s * nd1_pdf * sigma) / (2.0 * sqrt_t) - r * k * df * n.cdf(d2_val)
-        }
-        OptionType::Put => {
-            -(s * nd1_pdf * sigma) / (2.0 * sqrt_t) + r * k * df * n.cdf(-d2_val)
-        }
+        OptionType::Call => -(s * nd1_pdf * sigma) / (2.0 * sqrt_t) - r * k * df * n.cdf(d2_val),
+        OptionType::Put => -(s * nd1_pdf * sigma) / (2.0 * sqrt_t) + r * k * df * n.cdf(-d2_val),
     };
 
     // Vega is the same for calls and puts (per 1 unit change in sigma)
@@ -282,8 +285,16 @@ mod tests {
         let put = greeks(100.0, 100.0, 1.0, 0.05, 0.2, OptionType::Put);
 
         // Delta: call positive (0,1), put negative (-1,0)
-        assert!(call.delta > 0.0 && call.delta < 1.0, "Call delta: {}", call.delta);
-        assert!(put.delta < 0.0 && put.delta > -1.0, "Put delta: {}", put.delta);
+        assert!(
+            call.delta > 0.0 && call.delta < 1.0,
+            "Call delta: {}",
+            call.delta
+        );
+        assert!(
+            put.delta < 0.0 && put.delta > -1.0,
+            "Put delta: {}",
+            put.delta
+        );
         // Gamma: positive and equal for call/put
         assert!(call.gamma > 0.0 && put.gamma > 0.0);
         assert!((call.gamma - put.gamma).abs() < 1e-10);

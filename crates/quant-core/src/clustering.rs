@@ -278,7 +278,7 @@ mod tests {
         );
 
         // Check that each cluster has some points
-        let mut counts = vec![0; 3];
+        let mut counts = [0; 3];
         for &l in &result.labels {
             counts[l] += 1;
         }
@@ -361,7 +361,7 @@ mod tests {
         let score = silhouette_score(&data, &result.labels);
 
         assert!(
-            score >= -1.0 && score <= 1.0,
+            (-1.0..=1.0).contains(&score),
             "Silhouette score {score} should be in [-1, 1]"
         );
     }

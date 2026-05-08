@@ -16,7 +16,9 @@ pub fn lmsr_price(quantities: &[f64], b: f64, outcome: usize) -> f64 {
 
 /// All LMSR prices (softmax over q/b)
 pub fn lmsr_prices(quantities: &[f64], b: f64) -> Vec<f64> {
-    (0..quantities.len()).map(|i| lmsr_price(quantities, b, i)).collect()
+    (0..quantities.len())
+        .map(|i| lmsr_price(quantities, b, i))
+        .collect()
 }
 
 /// Bregman divergence D(mu || theta) for LMSR
@@ -25,11 +27,7 @@ pub fn lmsr_prices(quantities: &[f64], b: f64) -> Vec<f64> {
 /// and C(theta) = ln(sum(exp(theta_i))) (log partition)
 pub fn bregman_divergence(mu: &[f64], theta: &[f64]) -> f64 {
     assert_eq!(mu.len(), theta.len());
-    let neg_entropy: f64 = mu
-        .iter()
-        .filter(|&&m| m > 0.0)
-        .map(|&m| m * m.ln())
-        .sum();
+    let neg_entropy: f64 = mu.iter().filter(|&&m| m > 0.0).map(|&m| m * m.ln()).sum();
     let max_t = theta.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
     let log_partition = max_t + theta.iter().map(|t| (t - max_t).exp()).sum::<f64>().ln();
     let dot: f64 = mu.iter().zip(theta.iter()).map(|(m, t)| m * t).sum();
@@ -46,7 +44,10 @@ mod tests {
         let b = 100.0;
         let prices = lmsr_prices(&quantities, b);
         let sum: f64 = prices.iter().sum();
-        assert!((sum - 1.0).abs() < 1e-10, "Prices sum to {sum}, expected 1.0");
+        assert!(
+            (sum - 1.0).abs() < 1e-10,
+            "Prices sum to {sum}, expected 1.0"
+        );
     }
 
     #[test]
@@ -62,7 +63,9 @@ mod tests {
         let mu = vec![0.3, 0.7];
         let theta = vec![0.5, -0.5];
         let div = bregman_divergence(&mu, &theta);
-        assert!(div >= -1e-10, "Bregman divergence should be non-negative, got {div}");
+        assert!(
+            div >= -1e-10,
+            "Bregman divergence should be non-negative, got {div}"
+        );
     }
-
 }

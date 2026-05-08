@@ -10,8 +10,12 @@ struct SkewConfig {
     lookback: usize,
 }
 
-fn default_skew_threshold() -> f64 { 0.05 }
-fn default_lookback() -> usize { 20 }
+fn default_skew_threshold() -> f64 {
+    0.05
+}
+fn default_lookback() -> usize {
+    20
+}
 
 impl Default for SkewConfig {
     fn default() -> Self {
@@ -57,9 +61,12 @@ impl SkewFactor {
             return 0.0;
         }
         let n = self.skew_history.len() as f64;
-        let variance = self.skew_history.iter()
+        let variance = self
+            .skew_history
+            .iter()
             .map(|s| (s - mean).powi(2))
-            .sum::<f64>() / n;
+            .sum::<f64>()
+            / n;
         variance.sqrt()
     }
 }
@@ -201,5 +208,4 @@ mod tests {
         assert!(signal.is_some());
         assert_eq!(signal.unwrap().direction, Direction::Sell);
     }
-
 }

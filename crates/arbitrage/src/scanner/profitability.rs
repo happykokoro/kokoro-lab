@@ -259,7 +259,10 @@ mod tests {
         // Scales nonlinearly
         let small = calc.estimate_slippage_bps(1.0);
         let large = calc.estimate_slippage_bps(10.0);
-        assert!(large > small, "larger trades should have higher slippage bps");
+        assert!(
+            large > small,
+            "larger trades should have higher slippage bps"
+        );
     }
 
     #[test]

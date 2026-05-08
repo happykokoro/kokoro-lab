@@ -48,24 +48,36 @@ pub fn classify_text(text: &str) -> (f64, f64, f64) {
     let lower = text.to_lowercase();
 
     let positive_words = [
-        "bullish", "moon", "pump", "buy", "long", "up", "gain", "profit",
-        "ath", "breakout", "surge", "skyrocket", "hodl", "accumulate", "strong",
-        "great", "excellent", "amazing", "love", "🚀", "💎", "🔥",
+        "bullish",
+        "moon",
+        "pump",
+        "buy",
+        "long",
+        "up",
+        "gain",
+        "profit",
+        "ath",
+        "breakout",
+        "surge",
+        "skyrocket",
+        "hodl",
+        "accumulate",
+        "strong",
+        "great",
+        "excellent",
+        "amazing",
+        "love",
+        "🚀",
+        "💎",
+        "🔥",
     ];
     let negative_words = [
-        "bearish", "dump", "sell", "short", "down", "loss", "crash", "rug",
-        "scam", "dead", "rekt", "falling", "drop", "collapse", "weak",
-        "terrible", "awful", "hate", "💀", "📉", "🩸",
+        "bearish", "dump", "sell", "short", "down", "loss", "crash", "rug", "scam", "dead", "rekt",
+        "falling", "drop", "collapse", "weak", "terrible", "awful", "hate", "💀", "📉", "🩸",
     ];
 
-    let pos_count = positive_words
-        .iter()
-        .filter(|w| lower.contains(*w))
-        .count() as f64;
-    let neg_count = negative_words
-        .iter()
-        .filter(|w| lower.contains(*w))
-        .count() as f64;
+    let pos_count = positive_words.iter().filter(|w| lower.contains(*w)).count() as f64;
+    let neg_count = negative_words.iter().filter(|w| lower.contains(*w)).count() as f64;
 
     let total = pos_count + neg_count;
     if total < 0.5 {

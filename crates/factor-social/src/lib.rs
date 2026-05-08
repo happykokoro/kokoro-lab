@@ -127,11 +127,7 @@ impl SocialSentimentFactor {
         })
     }
 
-    fn build_signal(
-        &mut self,
-        input: &FactorInput,
-        score: &SentimentScore,
-    ) -> Option<AlphaSignal> {
+    fn build_signal(&mut self, input: &FactorInput, score: &SentimentScore) -> Option<AlphaSignal> {
         if score.message_volume < self.config.min_volume {
             debug!(
                 "social-sentiment: insufficient volume {} for {}",
@@ -148,19 +144,16 @@ impl SocialSentimentFactor {
             .unwrap_or(0.0);
 
         // Update history
-        self.prev_sentiment
-            .insert(input.token_mint.clone(), net);
+        self.prev_sentiment.insert(input.token_mint.clone(), net);
 
         let is_spike = score.is_volume_spike(self.config.volume_spike_baseline);
         let momentum = net - prev_net; // positive = improving sentiment
 
         let (direction, base_confidence) = if net >= self.config.bullish_threshold {
-            let conf = (net.abs().min(1.0) * 0.7 + momentum.clamp(0.0, 0.3))
-                .clamp(0.0, 1.0);
+            let conf = (net.abs().min(1.0) * 0.7 + momentum.clamp(0.0, 0.3)).clamp(0.0, 1.0);
             (Direction::Buy, conf)
         } else if net <= -self.config.bearish_threshold {
-            let conf = (net.abs().min(1.0) * 0.7 + (-momentum).clamp(0.0, 0.3))
-                .clamp(0.0, 1.0);
+            let conf = (net.abs().min(1.0) * 0.7 + (-momentum).clamp(0.0, 0.3)).clamp(0.0, 1.0);
             (Direction::Sell, conf)
         } else {
             return None;
@@ -254,8 +247,7 @@ impl SocialSentimentFactor {
     /// Process a SocialSentiment input that already contains a pre-computed
     /// SentimentScore in its payload (used for replay/backtest).
     fn process_payload_sentiment(&mut self, input: &FactorInput) -> Option<AlphaSignal> {
-        let score: SentimentScore =
-            serde_json::from_value(input.payload.clone()).ok()?;
+        let score: SentimentScore = serde_json::from_value(input.payload.clone()).ok()?;
         self.build_signal(input, &score)
     }
 }
@@ -264,7 +256,9 @@ impl SocialSentimentFactor {
 pub fn create_from_params(params: &serde_json::Value) -> Option<Box<dyn AlphaFactor>> {
     let runtime = tokio::runtime::Handle::current();
     let config = SocialSentimentConfig::from_params(params);
-    Some(Box::new(SocialSentimentFactor::with_config(config, runtime)))
+    Some(Box::new(SocialSentimentFactor::with_config(
+        config, runtime,
+    )))
 }
 
 #[cfg(test)]
