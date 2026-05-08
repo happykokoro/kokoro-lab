@@ -7,18 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2026-05-08
 
+This is the open-source release of an internal Rust quantitative trading
+framework. The tagged versions v0.1.0 - v1.0.0 represent the major
+development epochs as squashed snapshots; the full pre-release commit
+history is retained privately.
+
 ### Added
 - Public release under the PolyForm Noncommercial License 1.0.0.
-- `LICENSE`, `README.md`, `CHANGELOG.md`, and `SECURITY.md` for the
-  public repository.
+- `LICENSE`, `README.md`, `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`,
+  and `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1) for the public
+  repository.
+- GitHub issue forms (`.github/ISSUE_TEMPLATE/{bug_report,feature_request,config}.yml`)
+  and pull request template.
+- Tier-2 PR CI workflow (fmt + clippy + cargo check) and Tier-3 release
+  workflow (full test + audit + release build) on GitHub Actions, mirrored
+  in `.gitlab-ci.yml` for GitLab forks.
+- Pinned Rust toolchain via `rust-toolchain.toml` (channel = "1.95") so
+  local development and CI build against identical lints.
+- `.editorconfig`, `.gitattributes`, and `rustfmt.toml` for consistent
+  cross-editor and cross-platform formatting.
+
+### Changed
+- Release-time `cargo audit` is informational rather than blocking: deep
+  transitive Solana ecosystem advisories (curve25519-dalek, ed25519-dalek,
+  rsa, rustls-webpki, wasmtime) are surfaced in the build log but do not
+  gate the release, since they cannot be resolved without upstream Solana
+  SDK updates.
 
 ### Removed
 - Proprietary SaaS components: multi-tenancy crate, hosted-platform
   shell, payment service.
+- Polymarket integration, which was deferred internally and never
+  reached the OSS feature set.
 - Operator-specific deployment artifacts and internal domain references.
   Deployment docs use placeholders (`${INSTALL_NAME}`, `${HOME}`,
-  `${PUBLIC_DOMAIN}`) that operators substitute for their own
-  environment.
+  `${PUBLIC_DOMAIN}`, `${WALLET_MONITOR_PATH}`, `${PRICING_SERVICE_PATH}`)
+  that operators substitute for their own environment.
 
 ## [0.6.0] - 2026-03-27
 

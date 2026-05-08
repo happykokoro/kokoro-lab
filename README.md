@@ -261,9 +261,19 @@ Pricing Service at the running Redis to populate live streams.
 
 ### Run a backtest from the CLI
 
+The Lab can synthesize a deterministic price scenario, then replay it
+through the full factor and signal pipeline:
+
 ```bash
-cargo run -p lab --release -- --replay tests/fixtures/replay/sideways.jsonl
+# Generate a synthetic sideways scenario.
+cargo run -p lab --release -- --generate sideways --steps 120 > /tmp/sideways.jsonl
+
+# Replay it. Use --output-json for a machine-readable summary.
+cargo run -p lab --release -- --replay /tmp/sideways.jsonl --output-json
 ```
+
+Other built-in scenarios: `ramp`, `cycle`, `noise`. See `apps/lab/src/replay/`
+for the full list.
 
 ### Run the Python Lab
 

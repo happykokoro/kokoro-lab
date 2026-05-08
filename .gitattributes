@@ -1,0 +1,18 @@
+# Normalize line endings to LF in the repository, regardless of the OS used to commit.
+* text=auto eol=lf
+
+# Treat these as binary so git doesn't attempt diff/merge.
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.tar.gz binary
+*.binpb binary
+
+# Mark Cargo.lock as a generated file (still tracked, but rendered collapsed in diffs).
+Cargo.lock linguist-generated=true
+
+# Mark protobuf-generated Rust as generated.
+*.pb.rs linguist-generated=true
