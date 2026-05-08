@@ -10,7 +10,7 @@ tonic = "0.13"
 serde = { version = "1", features = ["derive"] }
 
 [build-dependencies]
-tonic-build = "0.13"
+tonic-build = "0.14"
 prost-build = "0.13"
 
 [dev-dependencies]
