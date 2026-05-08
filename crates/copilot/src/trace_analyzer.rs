@@ -378,5 +378,4 @@ mod tests {
             .iter()
             .any(|r| r.action.contains("filter")));
     }
-
 }

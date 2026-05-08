@@ -60,14 +60,7 @@ pub(crate) async fn gbm_endpoint(
     let num_steps = body.num_steps.unwrap_or(252);
 
     let result = quant_core::montecarlo::gbm_simulate(
-        body.s0,
-        body.mu,
-        body.sigma,
-        body.t,
-        num_paths,
-        num_steps,
-        body.seed,
-        true,
+        body.s0, body.mu, body.sigma, body.t, num_paths, num_steps, body.seed, true,
     );
 
     let sample_paths: Vec<Vec<f64>> = result
@@ -163,7 +156,8 @@ pub(crate) async fn bs_endpoint(
 ) -> Result<impl IntoResponse, AppError> {
     let option_type = parse_option_type(&body.option_type)?;
 
-    let pricing = quant_core::options::greeks(body.s, body.k, body.t, body.r, body.sigma, option_type);
+    let pricing =
+        quant_core::options::greeks(body.s, body.k, body.t, body.r, body.sigma, option_type);
 
     Ok(Json(BsResponse {
         price: pricing.price,
@@ -302,8 +296,12 @@ pub(crate) async fn frontier_endpoint(
     let n_points = body.n_points.unwrap_or(20);
     let risk_free_rate = body.risk_free_rate.unwrap_or(0.02);
 
-    let results =
-        quant_core::portfolio::efficient_frontier(&body.expected_returns, &cov, n_points, risk_free_rate);
+    let results = quant_core::portfolio::efficient_frontier(
+        &body.expected_returns,
+        &cov,
+        n_points,
+        risk_free_rate,
+    );
 
     let frontier = results
         .into_iter()

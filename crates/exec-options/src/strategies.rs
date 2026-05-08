@@ -17,7 +17,10 @@ pub fn bull_call_spread(
     quantity: u32,
     net_debit: Option<f64>,
 ) -> MultiLegOrder {
-    assert!(sell_strike > buy_strike, "Sell strike must be above buy strike");
+    assert!(
+        sell_strike > buy_strike,
+        "Sell strike must be above buy strike"
+    );
     MultiLegOrder {
         order_id: order_id.into(),
         underlying: underlying.into(),
@@ -58,7 +61,10 @@ pub fn bear_put_spread(
     quantity: u32,
     net_debit: Option<f64>,
 ) -> MultiLegOrder {
-    assert!(buy_strike > sell_strike, "Buy strike must be above sell strike");
+    assert!(
+        buy_strike > sell_strike,
+        "Buy strike must be above sell strike"
+    );
     MultiLegOrder {
         order_id: order_id.into(),
         underlying: underlying.into(),
@@ -98,7 +104,10 @@ pub fn calendar_call_spread(
     quantity: u32,
     net_debit: Option<f64>,
 ) -> MultiLegOrder {
-    assert!(far_expiry > near_expiry, "Far expiry must be after near expiry");
+    assert!(
+        far_expiry > near_expiry,
+        "Far expiry must be after near expiry"
+    );
     MultiLegOrder {
         order_id: order_id.into(),
         underlying: underlying.into(),
@@ -287,7 +296,10 @@ pub fn strangle(
     quantity: u32,
     net_debit: Option<f64>,
 ) -> MultiLegOrder {
-    assert!(put_strike < call_strike, "Put strike must be below call strike");
+    assert!(
+        put_strike < call_strike,
+        "Put strike must be below call strike"
+    );
     MultiLegOrder {
         order_id: order_id.into(),
         underlying: underlying.into(),

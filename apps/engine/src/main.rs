@@ -23,9 +23,9 @@ use clap::Parser;
 use shared::prometheus::PrometheusBuffer;
 use tracing::info;
 
-use crate::venue::ExecutionBackend;
 use crate::venue::jito::JitoBackend;
 use crate::venue::jupiter::JupiterBackend;
+use crate::venue::ExecutionBackend;
 
 /// Auth middleware: validates `Authorization: Bearer <ADMIN_TOKEN>` on all
 /// routes this layer is applied to. When `token` is `None` (dev mode with no
@@ -224,12 +224,6 @@ async fn main() -> Result<()> {
             "alpaca" => {
                 let backend = venue::alpaca::AlpacaVenueAdapter::paper();
                 info!("Venue adapter: Alpaca paper");
-                Some(Arc::new(backend) as Arc<dyn ExecutionBackend>)
-            }
-            #[cfg(feature = "polymarket")]
-            "polymarket" => {
-                let backend = venue::polymarket::PolymarketVenueAdapter::from_env()?;
-                info!("Venue adapter: {}", backend.name());
                 Some(Arc::new(backend) as Arc<dyn ExecutionBackend>)
             }
             _ => {
@@ -475,8 +469,7 @@ async fn main() -> Result<()> {
             cors
         });
 
-    let bind_addr = std::env::var("ENGINE_BIND_ADDR")
-        .unwrap_or_else(|_| "127.0.0.1".to_string());
+    let bind_addr = std::env::var("ENGINE_BIND_ADDR").unwrap_or_else(|_| "127.0.0.1".to_string());
     let http_addr = format!("{}:{}", bind_addr, cli.http_port);
     let listener = tokio::net::TcpListener::bind(&http_addr).await?;
     info!("Engine HTTP server listening on {}", http_addr);
@@ -501,10 +494,8 @@ async fn main() -> Result<()> {
                 .date_naive()
                 .and_hms_opt(0, 0, 0)
                 .expect("valid midnight");
-            let next_midnight = chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(
-                tomorrow,
-                chrono::Utc,
-            );
+            let next_midnight =
+                chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(tomorrow, chrono::Utc);
             let secs_until = (next_midnight - now).num_seconds().max(0) as u64;
             tokio::time::sleep(tokio::time::Duration::from_secs(secs_until)).await;
 
@@ -512,8 +503,13 @@ async fn main() -> Result<()> {
             let prev = *pnl;
             *pnl = 0.0;
             // Clear emergency stop so the new day can trade (if loss limit was the trigger).
-            pnl_reset_state.emergency_stop.store(false, Ordering::Relaxed);
-            info!(prev_daily_pnl = prev, "Daily PnL reset to 0.0 at UTC midnight");
+            pnl_reset_state
+                .emergency_stop
+                .store(false, Ordering::Relaxed);
+            info!(
+                prev_daily_pnl = prev,
+                "Daily PnL reset to 0.0 at UTC midnight"
+            );
         }
     });
 

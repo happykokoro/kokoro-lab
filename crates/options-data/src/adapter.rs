@@ -15,7 +15,10 @@ pub struct OptionsDataAdapter {
 
 impl OptionsDataAdapter {
     pub fn new(config: OptionsDataConfig) -> Self {
-        Self { config, base_iv: 0.20 }
+        Self {
+            config,
+            base_iv: 0.20,
+        }
     }
 
     fn chain_to_event(chain: &OptionsChain) -> MarketEvent {
@@ -39,7 +42,8 @@ impl OptionsDataAdapter {
             for symbol in &self.config.symbols {
                 // Simulate small price drift for realism
                 let mock_price = self.mock_underlying_price(symbol);
-                let chain = generate_synthetic_chain(symbol, mock_price, self.base_iv, &self.config);
+                let chain =
+                    generate_synthetic_chain(symbol, mock_price, self.base_iv, &self.config);
 
                 debug!(
                     symbol = %symbol,
@@ -53,7 +57,10 @@ impl OptionsDataAdapter {
                 }
             }
 
-            tokio::time::sleep(std::time::Duration::from_secs(self.config.poll_interval_secs)).await;
+            tokio::time::sleep(std::time::Duration::from_secs(
+                self.config.poll_interval_secs,
+            ))
+            .await;
         }
     }
 

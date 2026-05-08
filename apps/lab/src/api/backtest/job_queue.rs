@@ -139,7 +139,7 @@ impl BacktestJobQueue {
             .iter()
             .map(|entry| entry.value().to_job(entry.key(), false))
             .collect();
-        jobs.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        jobs.sort_by_key(|b| std::cmp::Reverse(b.created_at));
         jobs.truncate(self.max_jobs_per_list);
         jobs
     }

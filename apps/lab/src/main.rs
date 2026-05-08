@@ -226,45 +226,6 @@ async fn main() -> Result<()> {
         options_registry.spawn_all(state.clone());
     }
 
-    // Polymarket adapter (runs in both paths — polls Gamma API directly, no Redis needed)
-    #[cfg(feature = "polymarket")]
-    if std::env::var("POLYMARKET_ENABLED").unwrap_or_default() == "true" {
-        let min_liq: f64 = std::env::var("POLYMARKET_MIN_LIQUIDITY")
-            .ok().and_then(|v| v.parse().ok()).unwrap_or(1000.0);
-        let scan_secs: u64 = std::env::var("POLYMARKET_SCAN_INTERVAL")
-            .ok().and_then(|v| v.parse().ok()).unwrap_or(120);
-        let poly_adapter = std::sync::Arc::new(polymarket_data::PolymarketAdapter::new(min_liq, scan_secs));
-        let poly_state = state.clone();
-        tokio::spawn(async move {
-            consumers::adapter_bridge::run_adapter(poly_state, poly_adapter).await;
-        });
-        info!("Polymarket adapter started (scan every {}s, min liquidity: {})", scan_secs, min_liq);
-    }
-
-    // Polymarket CLOB WebSocket order book streaming
-    #[cfg(feature = "polymarket")]
-    if std::env::var("POLYMARKET_WS_ENABLED").unwrap_or_default() == "true" {
-        if let Ok(token_ids_str) = std::env::var("POLYMARKET_TOKEN_IDS") {
-            let token_ids: Vec<String> = token_ids_str
-                .split(',')
-                .map(|s| s.trim().to_string())
-                .filter(|s| !s.is_empty())
-                .collect();
-            if !token_ids.is_empty() {
-                let ws_config = polymarket_data::ws_task::WsTaskConfig {
-                    token_ids: token_ids.clone(),
-                    reconnect_delay: std::time::Duration::from_secs(5),
-                };
-                let bb = state.blackboard.clone();
-                polymarket_data::ws_task::spawn_ws_task(ws_config, bb);
-                info!(
-                    "Polymarket CLOB WebSocket started for {} tokens",
-                    token_ids.len()
-                );
-            }
-        }
-    }
-
     let port: u16 = std::env::var("PORT")
         .unwrap_or_else(|_| "4100".into())
         .parse()

@@ -4,8 +4,6 @@ mod equity;
 mod execution_dispatch;
 mod parsers;
 mod pipeline;
-#[cfg(feature = "polymarket")]
-mod polymarket;
 mod prediction_recording;
 mod price_update;
 mod signal_storage;
@@ -13,15 +11,13 @@ mod social;
 mod validation;
 
 pub(crate) use adapter_registry::build_redis_adapters;
+pub(crate) use equity::parse_equity_input;
 pub(crate) use parsers::{
     parse_cluster_input, parse_discovery_input, parse_ofi_input, parse_pool_state_input,
     parse_price_input, parse_swap_input,
 };
-#[cfg(feature = "polymarket")]
-pub(crate) use polymarket::parse_polymarket_input;
-pub(crate) use equity::parse_equity_input;
-pub(crate) use social::parse_social_input;
 pub(crate) use pipeline::run_pipeline;
+pub(crate) use social::parse_social_input;
 
 use crate::AppState;
 use anyhow::Result;
@@ -41,7 +37,7 @@ pub async fn start_consumers(redis_url: &str, state: Arc<AppState>) -> Result<()
 
     info!("Connected to Redis at {}", redis_url);
 
-    let mut streams: Vec<&str> = vec![
+    let streams: Vec<&str> = vec![
         StreamNames::SWAPS,
         StreamNames::PRICE_UPDATES,
         StreamNames::OFI_UPDATES,
@@ -51,8 +47,6 @@ pub async fn start_consumers(redis_url: &str, state: Arc<AppState>) -> Result<()
         StreamNames::EQUITY_BARS,
         StreamNames::SOCIAL_SENTIMENT,
     ];
-    #[cfg(feature = "polymarket")]
-    streams.push(StreamNames::POLYMARKET);
 
     let group = "lab-consumer-group";
     for stream in &streams {
@@ -72,7 +66,7 @@ pub async fn start_consumers(redis_url: &str, state: Arc<AppState>) -> Result<()
     let consumer_name = format!("lab-{}", uuid::Uuid::new_v4());
 
     // Spawn consumer loops for each stream type
-    let mut streams_and_handlers: Vec<(&str, StreamParser)> = vec![
+    let streams_and_handlers: Vec<(&str, StreamParser)> = vec![
         (StreamNames::SWAPS, parse_swap_input),
         (StreamNames::PRICE_UPDATES, parse_price_input),
         (StreamNames::OFI_UPDATES, parse_ofi_input),
@@ -82,8 +76,6 @@ pub async fn start_consumers(redis_url: &str, state: Arc<AppState>) -> Result<()
         (StreamNames::EQUITY_BARS, parse_equity_input),
         (StreamNames::SOCIAL_SENTIMENT, parse_social_input),
     ];
-    #[cfg(feature = "polymarket")]
-    streams_and_handlers.push((StreamNames::POLYMARKET, parse_polymarket_input));
 
     for (stream, parser) in streams_and_handlers {
         let s = state.clone();
@@ -137,7 +129,7 @@ async fn consumer_loop(
                 for stream_key in &reply.keys {
                     for entry in &stream_key.ids {
                         // Check encoding marker: "proto" or JSON (default)
-                        let is_proto = entry.map.get("enc").map_or(false, |v| {
+                        let is_proto = entry.map.get("enc").is_some_and(|v| {
                             if let redis::Value::BulkString(b) = v {
                                 b == b"proto"
                             } else {
@@ -153,7 +145,9 @@ async fn consumer_loop(
                                 match kokoro_proto::common::MarketEvent::decode(&bytes[..]) {
                                     Ok(event) => {
                                         if let Some(value) = market_event_to_json_value(&event) {
-                                            if let Some(factor_input) = parser(&state, value.clone()) {
+                                            if let Some(factor_input) =
+                                                parser(&state, value.clone())
+                                            {
                                                 let bb_key = format!(
                                                     "last_event:{}:{}",
                                                     stream, factor_input.token_mint

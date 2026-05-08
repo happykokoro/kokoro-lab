@@ -207,5 +207,4 @@ mod tests {
         };
         assert!((report.compute_score(10_000.0) - 1.0).abs() < 1e-9);
     }
-
 }

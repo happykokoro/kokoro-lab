@@ -41,7 +41,7 @@ impl Metrics {
         let detected = self.opportunities_detected.load(Ordering::Relaxed);
         let published = self.opportunities_published.load(Ordering::Relaxed);
         let latency_sum = self.scan_latency_ms_sum.load(Ordering::Relaxed);
-        let avg_latency = if scans > 0 { latency_sum / scans } else { 0 };
+        let avg_latency = latency_sum.checked_div(scans).unwrap_or(0);
 
         format!(
             "# HELP arbitrage_scans_total Total scan cycles\n\

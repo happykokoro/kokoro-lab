@@ -9,7 +9,11 @@ pub(crate) async fn get_metrics(State(state): State<Arc<AppState>>) -> impl Into
         signals_count: state.signals.len(),
         pending_count: state.pending_signals.len(),
         positions_count: state.positions.len(),
-        events_count: state.event_store().as_ref().map(|es| es.count()).unwrap_or(0),
+        events_count: state
+            .event_store()
+            .as_ref()
+            .map(|es| es.count())
+            .unwrap_or(0),
         traces_count: state.trace_store().count(),
     })
 }
@@ -39,7 +43,11 @@ pub(crate) async fn get_prometheus_metrics(
     buf.counter(
         "app_events_received_total",
         "Total events received",
-        state.event_store().as_ref().map(|es| es.count()).unwrap_or(0),
+        state
+            .event_store()
+            .as_ref()
+            .map(|es| es.count())
+            .unwrap_or(0),
     );
 
     // ── Positions ──

@@ -242,41 +242,6 @@ def parse_social(data: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def parse_polymarket(data: dict[str, Any]) -> dict[str, Any] | None:
-    """Parse stream:polymarket → factor input (FactorInputType::PredictionMarket)."""
-    condition_id = data.get("condition_id")
-    if not condition_id:
-        return None
-
-    timestamp = data.get("timestamp_ms")
-    if timestamp is None:
-        end_date = data.get("end_date")
-        if isinstance(end_date, str):
-            try:
-                from datetime import datetime
-
-                dt = datetime.fromisoformat(end_date.replace("Z", "+00:00"))
-                timestamp = int(dt.timestamp())
-            except (ValueError, TypeError):
-                timestamp = int(time.time())
-        else:
-            timestamp = int(time.time())
-
-    return {
-        "input_type": "prediction_market",
-        "token_mint": condition_id,
-        "timestamp": timestamp,
-        "chain": "polygon",
-        "market_id": data.get("market_id", ""),
-        "question": data.get("question", ""),
-        "yes_price": data.get("yes_price", 0.0),
-        "no_price": data.get("no_price", 0.0),
-        "volume_24h": data.get("volume_24h", 0.0),
-        "liquidity": data.get("liquidity", 0.0),
-        "payload": data,
-    }
-
-
 # Map of stream names to their parser functions
 STREAM_PARSERS: dict[str, Any] = {
     "stream:swaps": parse_swap,
@@ -287,5 +252,4 @@ STREAM_PARSERS: dict[str, Any] = {
     "stream:pool-state": parse_pool_state,
     "stream:equity-bars": parse_equity,
     "stream:social-sentiment": parse_social,
-    "stream:polymarket": parse_polymarket,
 }

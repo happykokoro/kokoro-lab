@@ -173,8 +173,14 @@ mod tests {
     #[test]
     fn test_single_call_greeks() {
         let greeks = aggregate_greeks(&[long_call()]);
-        assert!(greeks.net_delta > 0.0, "Long call should have positive delta");
-        assert!(greeks.net_gamma > 0.0, "Long call should have positive gamma");
+        assert!(
+            greeks.net_delta > 0.0,
+            "Long call should have positive delta"
+        );
+        assert!(
+            greeks.net_gamma > 0.0,
+            "Long call should have positive gamma"
+        );
         assert!(greeks.net_vega > 0.0, "Long call should have positive vega");
     }
 
@@ -190,10 +196,14 @@ mod tests {
         assert!(
             greeks.net_delta.abs() < call_only.net_delta,
             "Straddle delta ({}) should be less than call delta ({})",
-            greeks.net_delta, call_only.net_delta
+            greeks.net_delta,
+            call_only.net_delta
         );
         // Gamma should be positive (both long options)
-        assert!(greeks.net_gamma > 0.0, "Straddle should have positive gamma");
+        assert!(
+            greeks.net_gamma > 0.0,
+            "Straddle should have positive gamma"
+        );
     }
 
     #[test]
@@ -214,7 +224,10 @@ mod tests {
         let results = stress_test(&positions, &[0.10], &[0.0]);
         assert_eq!(results.len(), 1);
         let (_ds, _dv, pnl) = results[0];
-        assert!(pnl > 0.0, "Spot up should increase call value, got PnL={pnl}");
+        assert!(
+            pnl > 0.0,
+            "Spot up should increase call value, got PnL={pnl}"
+        );
     }
 
     #[test]
@@ -223,7 +236,10 @@ mod tests {
         let results = stress_test(&positions, &[-0.10], &[0.0]);
         assert_eq!(results.len(), 1);
         let (_ds, _dv, pnl) = results[0];
-        assert!(pnl > 0.0, "Spot down should increase put value, got PnL={pnl}");
+        assert!(
+            pnl > 0.0,
+            "Spot down should increase put value, got PnL={pnl}"
+        );
     }
 
     #[test]
@@ -232,7 +248,10 @@ mod tests {
         let results = stress_test(&positions, &[0.0], &[0.05]);
         assert_eq!(results.len(), 1);
         let (_ds, _dv, pnl) = results[0];
-        assert!(pnl > 0.0, "Vol up should increase long option value, got PnL={pnl}");
+        assert!(
+            pnl > 0.0,
+            "Vol up should increase long option value, got PnL={pnl}"
+        );
     }
 
     #[test]

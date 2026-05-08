@@ -45,14 +45,10 @@ impl WasmFactor {
         let mut store = Store::new(&engine, ());
         store.set_fuel(limits.max_fuel)?;
 
-        let instance = linker
-            .instantiate(&mut store, &module)
-            ?;
+        let instance = linker.instantiate(&mut store, &module)?;
 
         // Call factor_init to set up the factor
-        let init = instance
-            .get_typed_func::<(), ()>(&mut store, "factor_init")
-            ?;
+        let init = instance.get_typed_func::<(), ()>(&mut store, "factor_init")?;
         init.call(&mut store, ())?;
 
         // Read the factor name
@@ -70,12 +66,8 @@ impl WasmFactor {
     }
 
     fn read_factor_name(instance: &Instance, store: &mut Store<()>) -> Result<String> {
-        let name_ptr_fn = instance
-            .get_typed_func::<(), u32>(&mut *store, "factor_name_ptr")
-            ?;
-        let name_len_fn = instance
-            .get_typed_func::<(), u32>(&mut *store, "factor_name_len")
-            ?;
+        let name_ptr_fn = instance.get_typed_func::<(), u32>(&mut *store, "factor_name_ptr")?;
+        let name_len_fn = instance.get_typed_func::<(), u32>(&mut *store, "factor_name_len")?;
 
         let ptr = name_ptr_fn.call(&mut *store, ())? as usize;
         let len = name_len_fn.call(&mut *store, ())? as usize;

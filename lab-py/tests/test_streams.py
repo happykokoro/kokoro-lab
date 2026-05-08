@@ -18,7 +18,6 @@ from kokoro_lab.streams.parsers import (
     parse_discovery,
     parse_equity,
     parse_ofi,
-    parse_polymarket,
     parse_pool_state,
     parse_price,
     parse_social,
@@ -242,31 +241,8 @@ class TestParseSocial:
         assert result is None
 
 
-class TestParsePolymarket:
-    def test_valid_polymarket(self):
-        data = {
-            "condition_id": "0xabc123",
-            "market_id": "market1",
-            "question": "Will X happen?",
-            "yes_price": 0.65,
-            "no_price": 0.35,
-            "volume_24h": 50000.0,
-            "liquidity": 100000.0,
-            "timestamp_ms": 1700000000000,
-        }
-        result = parse_polymarket(data)
-        assert result is not None
-        assert result["input_type"] == "prediction_market"
-        assert result["token_mint"] == "0xabc123"
-        assert result["chain"] == "polygon"
-
-    def test_missing_condition_id_returns_none(self):
-        result = parse_polymarket({"market_id": "m1"})
-        assert result is None
-
-
 class TestStreamParsersMapping:
-    def test_all_9_streams_have_parsers(self):
+    def test_all_streams_have_parsers(self):
         expected = {
             "stream:swaps",
             "stream:price-updates",
@@ -276,7 +252,6 @@ class TestStreamParsersMapping:
             "stream:pool-state",
             "stream:equity-bars",
             "stream:social-sentiment",
-            "stream:polymarket",
         }
         assert set(STREAM_PARSERS.keys()) == expected
 

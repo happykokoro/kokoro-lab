@@ -34,7 +34,9 @@ impl ExerciseManager {
                     intrinsic = %intrinsic,
                     "Auto-exercising ITM long option"
                 );
-                ExerciseDecision::AutoExercise { intrinsic_value: intrinsic }
+                ExerciseDecision::AutoExercise {
+                    intrinsic_value: intrinsic,
+                }
             } else if !is_itm {
                 info!(
                     underlying = %pos.underlying,
@@ -44,7 +46,9 @@ impl ExerciseManager {
                 ExerciseDecision::Expire
             } else {
                 // ITM but below threshold — still let the broker auto-exercise
-                ExerciseDecision::AutoExercise { intrinsic_value: intrinsic }
+                ExerciseDecision::AutoExercise {
+                    intrinsic_value: intrinsic,
+                }
             }
         } else {
             // Short position — assignment risk
@@ -56,7 +60,9 @@ impl ExerciseManager {
                     quantity = %pos.quantity,
                     "Short ITM option facing assignment"
                 );
-                ExerciseDecision::Assignment { intrinsic_value: intrinsic }
+                ExerciseDecision::Assignment {
+                    intrinsic_value: intrinsic,
+                }
             } else {
                 ExerciseDecision::Expire
             }

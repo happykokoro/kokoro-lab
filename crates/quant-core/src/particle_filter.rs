@@ -213,7 +213,11 @@ mod tests {
             filter.update(0.85);
         }
         let regime = filter.regime();
-        assert_eq!(regime, ProbRegime::Trending, "Should detect trending regime");
+        assert_eq!(
+            regime,
+            ProbRegime::Trending,
+            "Should detect trending regime"
+        );
     }
 
     #[test]

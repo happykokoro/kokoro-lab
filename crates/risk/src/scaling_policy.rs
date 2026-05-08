@@ -18,11 +18,7 @@ impl TrackRecord {
     /// Build a `TrackRecord` from a raw daily-PnL vector.
     /// Consecutive profitable days and drawdown metrics are derived automatically.
     pub fn from_daily_pnl(pnl: Vec<f64>) -> Self {
-        let consecutive = pnl
-            .iter()
-            .rev()
-            .take_while(|&&p| p > 0.0)
-            .count();
+        let consecutive = pnl.iter().rev().take_while(|&&p| p > 0.0).count();
 
         // Compute max drawdown (peak-to-trough / peak) over the history.
         let mut peak = 0.0f64;
@@ -150,7 +146,8 @@ impl ScalingPolicy {
             self.base_position_size
         };
 
-        size.min(self.max_position_size).max(self.base_position_size)
+        size.min(self.max_position_size)
+            .max(self.base_position_size)
     }
 }
 

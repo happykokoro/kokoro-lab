@@ -1,14 +1,14 @@
-pub mod types;
-pub mod montecarlo;
+pub mod clustering;
 pub mod copula;
+pub mod fitting;
 pub mod lmsr;
 pub mod market_making;
-pub mod particle_filter;
+pub mod montecarlo;
 pub mod options;
-pub mod scoring;
-pub mod fitting;
+pub mod particle_filter;
 pub mod portfolio;
+pub mod scoring;
 pub mod timeseries;
-pub mod clustering;
+pub mod types;
 
 pub use types::*;

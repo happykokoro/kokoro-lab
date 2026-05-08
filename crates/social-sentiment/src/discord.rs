@@ -31,7 +31,10 @@ impl DiscordAdapter {
     }
 
     async fn fetch_channel_messages(&self, channel_id: &str) -> Result<Vec<String>> {
-        let url = format!("https://discord.com/api/v10/channels/{}/messages", channel_id);
+        let url = format!(
+            "https://discord.com/api/v10/channels/{}/messages",
+            channel_id
+        );
 
         let resp = self
             .client
@@ -54,7 +57,11 @@ impl DiscordAdapter {
             .filter(|s| !s.is_empty())
             .collect();
 
-        debug!("Discord: fetched {} messages from channel {}", texts.len(), channel_id);
+        debug!(
+            "Discord: fetched {} messages from channel {}",
+            texts.len(),
+            channel_id
+        );
         Ok(texts)
     }
 }

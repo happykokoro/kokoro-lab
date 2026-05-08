@@ -351,8 +351,7 @@ pub(super) fn find_profitable_segments(
             let seg_outcomes = &horizon_outcomes[seg_start..=seg_end];
             if !seg_outcomes.is_empty() {
                 let correct_count = seg_outcomes.iter().filter(|o| o.direction_correct).count();
-                let prices: Vec<f64> =
-                    seg_outcomes.iter().map(|o| o.price_at_prediction).collect();
+                let prices: Vec<f64> = seg_outcomes.iter().map(|o| o.price_at_prediction).collect();
                 let min_p = prices.iter().cloned().fold(f64::INFINITY, f64::min);
                 let max_p = prices.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
                 let avg_p = prices.iter().sum::<f64>() / prices.len() as f64;

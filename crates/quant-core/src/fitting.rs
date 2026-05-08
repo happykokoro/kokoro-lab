@@ -5,7 +5,8 @@ use std::f64::consts::PI;
 fn student_t_log_likelihood(data: &[f64], df: f64, loc: f64, scale: f64) -> f64 {
     let half_dfp1 = (df + 1.0) / 2.0;
     let half_df = df / 2.0;
-    let log_norm = ln_gamma(half_dfp1) - ln_gamma(half_df) - 0.5 * (df * PI * scale * scale).max(1e-300).ln();
+    let log_norm =
+        ln_gamma(half_dfp1) - ln_gamma(half_df) - 0.5 * (df * PI * scale * scale).max(1e-300).ln();
 
     data.iter()
         .map(|&x| {
@@ -228,7 +229,11 @@ mod tests {
     fn test_fit_student_t_positive_scale() {
         let data = vec![0.0; 50];
         let result = fit_student_t(&data, 500, 1e-8);
-        assert!(result.scale > 0.0, "Scale must be positive, got {}", result.scale);
+        assert!(
+            result.scale > 0.0,
+            "Scale must be positive, got {}",
+            result.scale
+        );
         assert!(result.df > 1.0, "df must be > 1.0, got {}", result.df);
     }
 }

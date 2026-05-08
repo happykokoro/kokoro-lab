@@ -47,10 +47,9 @@ pub(crate) async fn process_price_update(state: &AppState, token_mint: &str, inp
                         );
 
                         // Universe outcome tracking
-                        state.universe().record_signal_outcome(
-                            &dash_pos.token_mint,
-                            dash_pos.pnl_sol >= 0.0,
-                        );
+                        state
+                            .universe()
+                            .record_signal_outcome(&dash_pos.token_mint, dash_pos.pnl_sol >= 0.0);
 
                         // Attribution feedback
                         if let Some(factors) = &dash_pos.contributing_factors {
@@ -76,10 +75,8 @@ pub(crate) async fn process_price_update(state: &AppState, token_mint: &str, inp
                             for factor_name in factors {
                                 // Use actual signal confidence if available, else fallback
                                 // TODO: persist confidence on Position to avoid stale lookups
-                                let confidence = signal_confidences
-                                    .get(factor_name)
-                                    .copied()
-                                    .unwrap_or(0.5);
+                                let confidence =
+                                    signal_confidences.get(factor_name).copied().unwrap_or(0.5);
                                 state.attribution().record_trade(&TradeAttribution {
                                     factor_name: factor_name.clone(),
                                     token_mint: dash_pos.token_mint.clone(),

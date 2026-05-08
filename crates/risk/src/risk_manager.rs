@@ -68,10 +68,13 @@ impl RiskManager {
                     }
 
                     let positions = self.positions.get_all_positions(500).await;
-                    let chain_open = positions.iter().filter(|p| {
-                        p.status == shared_types::types::PositionStatus::Open
-                            && Self::position_matches_asset_class(p, chain)
-                    }).count();
+                    let chain_open = positions
+                        .iter()
+                        .filter(|p| {
+                            p.status == shared_types::types::PositionStatus::Open
+                                && Self::position_matches_asset_class(p, chain)
+                        })
+                        .count();
                     if chain_open >= limits.max_open_positions {
                         return RiskVerdict::Rejected(format!(
                             "max {} open positions reached ({}/{})",
@@ -79,13 +82,18 @@ impl RiskManager {
                         ));
                     }
 
-                    let chain_deployed: f64 = positions.iter().filter(|p| {
-                        p.status == shared_types::types::PositionStatus::Open
-                            && Self::position_matches_asset_class(p, chain)
-                    }).map(|p| p.amount_sol).sum();
+                    let chain_deployed: f64 = positions
+                        .iter()
+                        .filter(|p| {
+                            p.status == shared_types::types::PositionStatus::Open
+                                && Self::position_matches_asset_class(p, chain)
+                        })
+                        .map(|p| p.amount_sol)
+                        .sum();
                     let total_deployed = self.positions.total_deployed().await;
                     if total_deployed > 0.0 {
-                        let exposure_pct = (chain_deployed + signal.amount_sol) / total_deployed * 100.0;
+                        let exposure_pct =
+                            (chain_deployed + signal.amount_sol) / total_deployed * 100.0;
                         if exposure_pct > limits.max_exposure_pct {
                             return RiskVerdict::Rejected(format!(
                                 "{} exposure {:.1}% exceeds limit {:.1}%",
@@ -230,14 +238,8 @@ impl RiskManager {
         }
 
         match chain {
-            "polygon" => {
-                signal.metadata.dex_used.to_lowercase().contains("polymarket")
-                    || signal.token_mint.starts_with("0x")
-            }
-            "solana" => {
-                !signal.token_mint.starts_with("0x")
-                    && !signal.metadata.dex_used.to_lowercase().contains("polymarket")
-            }
+            "polygon" => signal.token_mint.starts_with("0x"),
+            "solana" => !signal.token_mint.starts_with("0x"),
             _ => false,
         }
     }
@@ -345,14 +347,24 @@ mod tests {
         let mgr = make_manager(default_risk_config());
 
         // Low confidence rejected
-        let low = make_signal(SignalAction::Buy, 0.3, 1.0, "Token1111111111111111111111111111");
+        let low = make_signal(
+            SignalAction::Buy,
+            0.3,
+            1.0,
+            "Token1111111111111111111111111111",
+        );
         match mgr.evaluate(low, &MarketContext::default()).await {
             RiskVerdict::Rejected(reason) => assert!(reason.contains("confidence")),
             other => panic!("expected Rejected, got {:?}", other),
         }
 
         // Good confidence approved
-        let good = make_signal(SignalAction::Buy, 0.8, 1.0, "Token2222222222222222222222222222");
+        let good = make_signal(
+            SignalAction::Buy,
+            0.8,
+            1.0,
+            "Token2222222222222222222222222222",
+        );
         match mgr.evaluate(good, &MarketContext::default()).await {
             RiskVerdict::QueueForApproval(checked) => {
                 assert_eq!(checked.status, SignalStatus::PendingApproval);
@@ -731,7 +743,7 @@ mod tests {
             100.0,
             "0xTokenABCDEF1234567890ABCDEF1234",
         );
-        signal.metadata.dex_used = "Polymarket".to_string();
+        signal.metadata.dex_used = "Quickswap".to_string();
 
         match mgr.evaluate(signal, &MarketContext::default()).await {
             RiskVerdict::Rejected(reason) => {
@@ -761,7 +773,7 @@ mod tests {
             25.0,
             "0xTokenABCDEF1234567890ABCDEF1234",
         );
-        signal.metadata.dex_used = "Polymarket".to_string();
+        signal.metadata.dex_used = "Quickswap".to_string();
 
         match mgr.evaluate(signal, &MarketContext::default()).await {
             RiskVerdict::QueueForApproval(_) => {}
@@ -829,5 +841,4 @@ mod tests {
         assert!(cb3.is_tripped("alpha"));
         assert!(!cb3.is_tripped("beta"));
     }
-
 }

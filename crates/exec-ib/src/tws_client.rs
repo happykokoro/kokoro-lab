@@ -121,7 +121,7 @@ fn build_place_order_message(order_id: i64, order: &IbOrder) -> Vec<u8> {
     msg.extend(encode_field("")); // tradingClass
     msg.extend(encode_field("0")); // secIdType
     msg.extend(encode_field("")); // secId
-    // Order fields
+                                  // Order fields
     msg.extend(encode_field(&order.action));
     msg.extend(encode_field(&order.quantity.to_string()));
     msg.extend(encode_field(order.order_type.as_tws_str()));

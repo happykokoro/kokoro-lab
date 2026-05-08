@@ -6,11 +6,9 @@
 use kokoro_proto::common::{
     market_event, ArbOpportunity, ClusterSignal as ProtoClusterSignal, EquityBar as ProtoEquityBar,
     MarketEvent, OfiSummary as ProtoOfiSummary, PoolState as ProtoPoolState,
-    PriceUpdate as ProtoPriceUpdate, SentimentUpdate,
-    SwapEvent as ProtoSwapEvent, TickLevel, TokenDiscoveryEvent as ProtoTokenDiscoveryEvent,
+    PriceUpdate as ProtoPriceUpdate, SentimentUpdate, SwapEvent as ProtoSwapEvent, TickLevel,
+    TokenDiscoveryEvent as ProtoTokenDiscoveryEvent,
 };
-#[cfg(feature = "polymarket")]
-use kokoro_proto::common::PredictionMarketUpdate;
 use shared_types::types::{
     bots::{BotType, Opportunity, OpportunitySource, OpportunityStatus},
     clusters::ClusterSignal,
@@ -18,7 +16,7 @@ use shared_types::types::{
     pool::PoolState,
     prices::PriceUpdate,
     signals::SignalAction,
-    swaps::{DexType, DetectedSwap, SwapAction, TokenInfo},
+    swaps::{DetectedSwap, DexType, SwapAction, TokenInfo},
     tokens::{DiscoverySource, TokenDiscoveryEvent},
 };
 
@@ -304,7 +302,11 @@ pub fn proto_to_pool_state(event: &MarketEvent) -> Option<PoolState> {
         token_b: pool.token_b.clone(),
         current_tick: pool.current_tick,
         sqrt_price: pool.sqrt_price,
-        tick_data: pool.tick_data.iter().map(|t| (t.tick, t.liquidity)).collect(),
+        tick_data: pool
+            .tick_data
+            .iter()
+            .map(|t| (t.tick, t.liquidity))
+            .collect(),
         fee_rate: pool.fee_rate,
         timestamp: event.timestamp_ms / 1000,
     })
@@ -365,57 +367,6 @@ pub fn proto_to_token_discovery(event: &MarketEvent) -> Option<TokenDiscoveryEve
         },
         liquidity_usd: Some(disc.liquidity_usd),
         timestamp: disc.timestamp,
-    })
-}
-
-// ── PredictionMarket (Polymarket) ──────────────────────────────────
-
-#[cfg(feature = "polymarket")]
-pub fn prediction_market_to_proto(
-    market: &polymarket_core::types::PredictionMarket,
-) -> MarketEvent {
-    MarketEvent {
-        source: "polymarket".to_string(),
-        asset: market.id.clone(),
-        // NOTE: uses current time as envelope timestamp; observation time not available in PredictionMarket type
-        timestamp_ms: chrono::Utc::now().timestamp_millis(),
-        asset_class: "prediction_market".to_string(),
-        payload: Some(market_event::Payload::Prediction(PredictionMarketUpdate {
-            market_id: market.id.clone(),
-            question: market.question.clone(),
-            yes_price: market.outcome_prices.first().copied().unwrap_or(0.0),
-            no_price: market.outcome_prices.get(1).copied().unwrap_or(0.0),
-            volume_24h: market.volume_24h,
-            liquidity: market.liquidity,
-            end_date_ms: market.end_date.timestamp_millis(),
-            condition_id: market.condition_id.clone(),
-            outcomes: market.outcomes.clone(),
-            outcome_prices: market.outcome_prices.clone(),
-            closed: market.closed,
-        })),
-    }
-}
-
-#[cfg(feature = "polymarket")]
-pub fn proto_to_prediction_market(
-    event: &MarketEvent,
-) -> Option<polymarket_core::types::PredictionMarket> {
-    let pred = match event.payload.as_ref()? {
-        market_event::Payload::Prediction(p) => p,
-        _ => return None,
-    };
-
-    Some(polymarket_core::types::PredictionMarket {
-        id: pred.market_id.clone(),
-        condition_id: pred.condition_id.clone(),
-        question: pred.question.clone(),
-        outcomes: pred.outcomes.clone(),
-        outcome_prices: pred.outcome_prices.clone(),
-        liquidity: pred.liquidity,
-        volume_24h: pred.volume_24h,
-        end_date: chrono::DateTime::from_timestamp_millis(pred.end_date_ms)
-            .unwrap_or_default(),
-        closed: pred.closed,
     })
 }
 
@@ -632,14 +583,10 @@ pub fn market_event_to_json_value(event: &MarketEvent) -> Option<serde_json::Val
             let disc = proto_to_token_discovery(event)?;
             serde_json::to_value(disc).ok()
         }
-        #[cfg(feature = "polymarket")]
         market_event::Payload::Prediction(_) => {
-            let pred = proto_to_prediction_market(event)?;
-            serde_json::to_value(pred).ok()
-        }
-        #[cfg(not(feature = "polymarket"))]
-        market_event::Payload::Prediction(_) => {
-            tracing::warn!("market_event_to_json_value: polymarket feature not enabled, skipping Prediction payload");
+            tracing::warn!(
+                "market_event_to_json_value: prediction-market payload not supported in this build"
+            );
             None
         }
         market_event::Payload::EquityBar(_) => {
@@ -699,7 +646,10 @@ mod tests {
         assert_eq!(back.wallet_nickname, Some("Whale".into()));
         assert_eq!(back.dex, DexType::Jupiter);
         assert_eq!(back.action, SwapAction::Buy);
-        assert_eq!(back.token_in.mint, "So11111111111111111111111111111111111111112");
+        assert_eq!(
+            back.token_in.mint,
+            "So11111111111111111111111111111111111111112"
+        );
         assert_eq!(back.token_out.mint, "TestMint");
         assert!((back.amount_in - 1.0).abs() < f64::EPSILON);
         assert!((back.amount_out - 1000.0).abs() < f64::EPSILON);

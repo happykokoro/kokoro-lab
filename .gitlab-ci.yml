@@ -1,0 +1,68 @@
+stages:
+  - lint
+  - test
+  - release
+
+variables:
+  CARGO_HOME: $CI_PROJECT_DIR/.cargo
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUSTFLAGS: "-D warnings"
+
+default:
+  image: rust:1-bookworm
+  before_script:
+    - apt-get update && apt-get install -y pkg-config libssl-dev protobuf-compiler
+    - rustup component add rustfmt clippy
+  cache:
+    key:
+      files:
+        - Cargo.lock
+    paths:
+      - .cargo/
+      - target/
+
+# Tier 2: PR CI — runs on every push and merge request
+rust:
+  stage: lint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - changes:
+        - "**/*.rs"
+        - "**/Cargo.toml"
+        - "Cargo.lock"
+        - "rust-toolchain*"
+        - ".gitlab-ci.yml"
+  script:
+    - cargo fmt --all -- --check
+    - cargo clippy --workspace --all-targets -- -D warnings
+    - cargo check --workspace --all-targets
+  timeout: 20 minutes
+
+# Tier 3: Release CI — runs on v*.*.* tag push
+release-test:
+  stage: test
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/
+  script:
+    - cargo test --workspace
+  timeout: 45 minutes
+
+release-audit:
+  stage: test
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/
+  script:
+    - cargo install cargo-audit --locked
+    - cargo audit
+  timeout: 15 minutes
+
+release-build:
+  stage: release
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/
+  needs: [release-test, release-audit]
+  script:
+    - cargo build --workspace --release
+  timeout: 30 minutes

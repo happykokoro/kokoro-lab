@@ -11,9 +11,15 @@ struct MomentumConfig {
     signal_threshold: f64,
 }
 
-fn default_fast_period() -> usize { 12 }
-fn default_slow_period() -> usize { 26 }
-fn default_signal_threshold() -> f64 { 0.001 }
+fn default_fast_period() -> usize {
+    12
+}
+fn default_slow_period() -> usize {
+    26
+}
+fn default_signal_threshold() -> f64 {
+    0.001
+}
 
 impl Default for MomentumConfig {
     fn default() -> Self {
@@ -210,8 +216,10 @@ mod tests {
                 break;
             }
         }
-        assert!(signal.is_some(), "Expected sell signal on downward crossover");
+        assert!(
+            signal.is_some(),
+            "Expected sell signal on downward crossover"
+        );
         assert_eq!(signal.unwrap().direction, Direction::Sell);
     }
-
 }

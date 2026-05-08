@@ -14,10 +14,18 @@ struct PairsConfig {
     window_size: usize,
 }
 
-fn default_symbol_a() -> String { "SPY".to_string() }
-fn default_symbol_b() -> String { "IWM".to_string() }
-fn default_z_threshold() -> f64 { 2.0 }
-fn default_window_size() -> usize { 60 }
+fn default_symbol_a() -> String {
+    "SPY".to_string()
+}
+fn default_symbol_b() -> String {
+    "IWM".to_string()
+}
+fn default_z_threshold() -> f64 {
+    2.0
+}
+fn default_window_size() -> usize {
+    60
+}
 
 impl Default for PairsConfig {
     fn default() -> Self {
@@ -71,9 +79,7 @@ impl PairsFactor {
         }
         let n = self.ratios.len() as f64;
         let mean: f64 = self.ratios.iter().sum::<f64>() / n;
-        let variance = self.ratios.iter()
-            .map(|r| (r - mean).powi(2))
-            .sum::<f64>() / n;
+        let variance = self.ratios.iter().map(|r| (r - mean).powi(2)).sum::<f64>() / n;
         let std = variance.sqrt();
         if std < f64::EPSILON {
             return None;
@@ -123,41 +129,31 @@ impl AlphaFactor for PairsFactor {
 
         if z < -self.config.z_threshold {
             // Spread too low — buy symbol_a (or sell symbol_b)
-            let confidence = ((z.abs() - self.config.z_threshold) / self.config.z_threshold).min(1.0);
-            let signal = AlphaSignal::new(
-                self.name(),
-                symbol,
-                Direction::Buy,
-                confidence,
-                120,
-            )
-            .with_chain("alpaca")
-            .with_metadata(serde_json::json!({
-                "z_score": z,
-                "ratio": ratio,
-                "symbol_a": self.config.symbol_a,
-                "symbol_b": self.config.symbol_b,
-            }));
+            let confidence =
+                ((z.abs() - self.config.z_threshold) / self.config.z_threshold).min(1.0);
+            let signal = AlphaSignal::new(self.name(), symbol, Direction::Buy, confidence, 120)
+                .with_chain("alpaca")
+                .with_metadata(serde_json::json!({
+                    "z_score": z,
+                    "ratio": ratio,
+                    "symbol_a": self.config.symbol_a,
+                    "symbol_b": self.config.symbol_b,
+                }));
             return Some(signal);
         }
 
         if z > self.config.z_threshold {
             // Spread too high — sell symbol_a (or buy symbol_b)
-            let confidence = ((z.abs() - self.config.z_threshold) / self.config.z_threshold).min(1.0);
-            let signal = AlphaSignal::new(
-                self.name(),
-                symbol,
-                Direction::Sell,
-                confidence,
-                120,
-            )
-            .with_chain("alpaca")
-            .with_metadata(serde_json::json!({
-                "z_score": z,
-                "ratio": ratio,
-                "symbol_a": self.config.symbol_a,
-                "symbol_b": self.config.symbol_b,
-            }));
+            let confidence =
+                ((z.abs() - self.config.z_threshold) / self.config.z_threshold).min(1.0);
+            let signal = AlphaSignal::new(self.name(), symbol, Direction::Sell, confidence, 120)
+                .with_chain("alpaca")
+                .with_metadata(serde_json::json!({
+                    "z_score": z,
+                    "ratio": ratio,
+                    "symbol_a": self.config.symbol_a,
+                    "symbol_b": self.config.symbol_b,
+                }));
             return Some(signal);
         }
 
@@ -247,5 +243,4 @@ mod tests {
             assert_eq!(s.direction, Direction::Sell);
         }
     }
-
 }

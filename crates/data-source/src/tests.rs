@@ -1,4 +1,5 @@
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests {
     use crate::adapter::DataSourceAdapter;
     use crate::adapters::csv::{CsvColumnMap, CsvFileSource};

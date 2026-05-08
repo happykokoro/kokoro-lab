@@ -35,14 +35,20 @@ mod tests {
     fn test_brier_score_perfect() {
         let preds = vec![(1.0, true), (0.0, false), (1.0, true)];
         let score = brier_score(&preds);
-        assert!(score.abs() < 1e-15, "Perfect predictions should give 0.0, got {score}");
+        assert!(
+            score.abs() < 1e-15,
+            "Perfect predictions should give 0.0, got {score}"
+        );
     }
 
     #[test]
     fn test_brier_score_worst() {
         let preds = vec![(0.0, true), (1.0, false)];
         let score = brier_score(&preds);
-        assert!((score - 1.0).abs() < 1e-15, "Worst predictions should give 1.0, got {score}");
+        assert!(
+            (score - 1.0).abs() < 1e-15,
+            "Worst predictions should give 1.0, got {score}"
+        );
     }
 
     #[test]
@@ -58,7 +64,10 @@ mod tests {
         let preds = vec![(1.0, true), (0.0, false)];
         let score = log_loss(&preds);
         // With clamping, ln(1-1e-15) and ln(1-1e-15) are near 0
-        assert!(score < 1e-10, "Near-perfect predictions should give ~0.0, got {score}");
+        assert!(
+            score < 1e-10,
+            "Near-perfect predictions should give ~0.0, got {score}"
+        );
     }
 
     #[test]

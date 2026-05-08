@@ -2,12 +2,12 @@ pub mod cache;
 pub mod rate_limiter;
 pub mod types;
 
-#[cfg(feature = "twitter")]
-pub mod twitter;
 #[cfg(feature = "discord")]
 pub mod discord;
 #[cfg(feature = "telegram")]
 pub mod telegram;
+#[cfg(feature = "twitter")]
+pub mod twitter;
 
 pub use types::{SentimentScore, SentimentSource};
 
@@ -87,11 +87,7 @@ pub fn aggregate_scores(scores: &[SentimentScore]) -> Option<SentimentScore> {
         / weight_sum;
     let neutral = (1.0 - positive - negative).max(0.0);
 
-    let velocity_avg = scores
-        .iter()
-        .map(|s| s.velocity)
-        .sum::<f64>()
-        / scores.len() as f64;
+    let velocity_avg = scores.iter().map(|s| s.velocity).sum::<f64>() / scores.len() as f64;
 
     Some(SentimentScore {
         symbol: scores[0].symbol.clone(),

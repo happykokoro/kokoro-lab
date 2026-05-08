@@ -151,5 +151,4 @@ mod tests {
         let signal = factor.process(&input).unwrap();
         assert_eq!(signal.direction, Direction::Sell);
     }
-
 }

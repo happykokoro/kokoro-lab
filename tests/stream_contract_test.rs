@@ -10,7 +10,12 @@ fn roundtrip<T: serde::Serialize + serde::de::DeserializeOwned + std::fmt::Debug
     let json = serde_json::to_string(val).expect("serialize");
     let back: T = serde_json::from_str(&json).expect("deserialize");
     let json2 = serde_json::to_string(&back).expect("re-serialize");
-    assert_eq!(json, json2, "roundtrip mismatch for {}", std::any::type_name::<T>());
+    assert_eq!(
+        json,
+        json2,
+        "roundtrip mismatch for {}",
+        std::any::type_name::<T>()
+    );
 }
 
 /// Helper: deserialize from a raw JSON string, ensuring backward-compatible parsing.
@@ -123,7 +128,11 @@ fn ofi_summary_roundtrip() {
 
 #[test]
 fn ofi_summary_all_variants() {
-    for trend in [OFITrend::Accelerating, OFITrend::Steady, OFITrend::Decelerating] {
+    for trend in [
+        OFITrend::Accelerating,
+        OFITrend::Steady,
+        OFITrend::Decelerating,
+    ] {
         for pressure in [
             OrderPressure::StrongBuy,
             OrderPressure::MildBuy,

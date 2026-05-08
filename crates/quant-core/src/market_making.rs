@@ -4,10 +4,10 @@ use chrono::Utc;
 /// Avellaneda-Stoikov market maker for prediction markets.
 /// Works in logit space: logit(p) = ln(p / (1-p))
 pub struct AvellanedaStoikovMM {
-    pub gamma: f64,  // risk aversion
-    pub sigma: f64,  // volatility of probability
-    pub dt: f64,     // time step
-    pub kappa: f64,  // order arrival rate parameter
+    pub gamma: f64, // risk aversion
+    pub sigma: f64, // volatility of probability
+    pub dt: f64,    // time step
+    pub kappa: f64, // order arrival rate parameter
 }
 
 impl AvellanedaStoikovMM {
@@ -37,12 +37,7 @@ impl AvellanedaStoikovMM {
     }
 
     /// Generate bid/ask quotes
-    pub fn quote(
-        &self,
-        mid_prob: f64,
-        inventory: f64,
-        time_remaining: f64,
-    ) -> MarketMakerQuote {
+    pub fn quote(&self, mid_prob: f64, inventory: f64, time_remaining: f64) -> MarketMakerQuote {
         let reservation = self.reservation_price(mid_prob, inventory, time_remaining);
         let spread = self.optimal_spread(time_remaining);
         let half_spread = spread / 2.0;
@@ -74,7 +69,12 @@ mod tests {
         let mm = make_mm();
         let quote = mm.quote(0.5, 0.0, 10.0);
 
-        assert!(quote.bid < quote.ask, "Bid {} should be < ask {}", quote.bid, quote.ask);
+        assert!(
+            quote.bid < quote.ask,
+            "Bid {} should be < ask {}",
+            quote.bid,
+            quote.ask
+        );
         assert!(quote.bid > 0.0, "Bid should be > 0");
         assert!(quote.ask < 1.0, "Ask should be < 1");
         assert!(quote.spread > 0.0, "Spread should be positive");

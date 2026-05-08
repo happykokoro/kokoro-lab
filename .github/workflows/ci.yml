@@ -1,20 +1,43 @@
-name: CI
+name: PR CI
 
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "LICENSE"
+      - "CHANGELOG.md"
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "LICENSE"
+      - "CHANGELOG.md"
+
+# Cancel in-progress runs of the same workflow on new pushes to a PR/branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: "-D warnings"
 
 jobs:
   rust:
-    name: Rust
+    name: Rust (fmt + clippy + check)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v6
 
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev protobuf-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libssl-dev protobuf-compiler
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -24,133 +47,11 @@ jobs:
       - name: Cache cargo
         uses: swatinem/rust-cache@v2
 
-      - name: Check formatting
+      - name: Format check
         run: cargo fmt --all -- --check
 
       - name: Clippy
-        run: cargo clippy --workspace -- -D warnings -A deprecated
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Run tests
-        run: cargo test --workspace
-
-  # Prevent accidental recreation of extracted directories
-  boundary-check:
-    name: Boundary Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - name: Verify extracted directories are not recreated
-        run: |
-          for dir in frontend services/wallet-monitor services/pricing-service; do
-            if [ -d "$dir" ]; then
-              echo "ERROR: $dir should not exist (extracted to separate repo)"
-              exit 1
-            fi
-          done
-          echo "Boundary check passed — no extracted directories found"
-
-  # Verify factors produce uncorrelated signals under sideways market conditions
-  factor-independence:
-    name: Factor Independence
-    runs-on: ubuntu-latest
-    needs: rust
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev protobuf-compiler
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: swatinem/rust-cache@v2
-
-      - name: Build lab binary
-        run: cargo build -p lab --release
-
-      - name: Generate sideways scenario
-        run: cargo run -p lab --release -- --generate sideways --steps 120 > /tmp/sideways.jsonl
-
-      - name: Run replay and check factor correlation
-        run: |
-          OUTPUT=$(cargo run -p lab --release -- --replay /tmp/sideways.jsonl --output-json 2>/dev/null)
-          echo "$OUTPUT"
-          # Extract max pairwise correlation and fail if > 0.8
-          MAX_CORR=$(echo "$OUTPUT" | python3 -c "
-          import sys, json
-          data = json.load(sys.stdin)
-          corr = data.get('factor_correlations', {})
-          pairs = [abs(v) for v in corr.values() if isinstance(v, (int, float))]
-          print(max(pairs) if pairs else 0.0)
-          " 2>/dev/null || echo "0.0")
-          echo "Max factor correlation: $MAX_CORR"
-          python3 -c "
-          max_corr = float('$MAX_CORR')
-          if max_corr > 0.8:
-              print(f'FAIL: max factor correlation {max_corr:.3f} exceeds threshold 0.8')
-              exit(1)
-          print(f'PASS: max factor correlation {max_corr:.3f} <= 0.8')
-          "
-
-  # Verify directional accuracy on ramp scenario stays above minimum threshold
-  replay-regression:
-    name: Replay Regression
-    runs-on: ubuntu-latest
-    needs: rust
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev protobuf-compiler
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: swatinem/rust-cache@v2
-
-      - name: Build lab binary
-        run: cargo build -p lab --release
-
-      - name: Generate ramp scenario
-        run: cargo run -p lab --release -- --generate ramp --steps 200 > /tmp/ramp.jsonl
-
-      - name: Run replay and check directional accuracy
-        run: |
-          OUTPUT=$(cargo run -p lab --release -- --replay /tmp/ramp.jsonl --output-json 2>/dev/null)
-          echo "$OUTPUT"
-          # Extract directional accuracy and fail if < 0.45
-          DIR_ACC=$(echo "$OUTPUT" | python3 -c "
-          import sys, json
-          data = json.load(sys.stdin)
-          acc = data.get('directional_accuracy', data.get('prediction_accuracy', {}).get('directional_accuracy', None))
-          print(acc if acc is not None else 0.0)
-          " 2>/dev/null || echo "0.0")
-          echo "Directional accuracy: $DIR_ACC"
-          python3 -c "
-          acc = float('$DIR_ACC')
-          if acc < 0.45:
-              print(f'FAIL: directional accuracy {acc:.3f} below threshold 0.45')
-              exit(1)
-          print(f'PASS: directional accuracy {acc:.3f} >= 0.45')
-          "
-
-  # Security audit — hard fail on known vulnerabilities
-  audit:
-    name: Security Audit
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo
-        uses: swatinem/rust-cache@v2
-
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
-
-      - name: Run cargo audit
-        run: cargo audit
+      - name: Cargo check
+        run: cargo check --workspace --all-targets

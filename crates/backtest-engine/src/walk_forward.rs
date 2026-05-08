@@ -209,7 +209,7 @@ mod tests {
             Box::new(|_bars: &[PriceBar], i: usize| {
                 use crate::runner::BacktestSignal;
                 use crate::types::TradeDirection;
-                if i % 20 == 0 {
+                if i.is_multiple_of(20) {
                     vec![BacktestSignal {
                         bar_index: i,
                         direction: TradeDirection::Buy,

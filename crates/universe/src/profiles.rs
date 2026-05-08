@@ -99,8 +99,7 @@ impl ProfileRegistry {
             profile.last_updated = chrono::Utc::now().timestamp();
 
             if profile.observation_count > 1 {
-                profile.baseline_volatility =
-                    0.9 * profile.baseline_volatility + 0.1 * volatility;
+                profile.baseline_volatility = 0.9 * profile.baseline_volatility + 0.1 * volatility;
             } else {
                 profile.baseline_volatility = volatility;
             }
@@ -331,10 +330,7 @@ mod tests {
         let registry = ProfileRegistry::new();
         registry.get_or_create("DemoMint123", "DEMO");
         registry.promote_to_active("DemoMint123");
-        assert_eq!(
-            registry.get("DemoMint123").unwrap().tier,
-            TokenTier::Active
-        );
+        assert_eq!(registry.get("DemoMint123").unwrap().tier, TokenTier::Active);
 
         assert!(registry.demote_to_probation("DemoMint123"));
         assert_eq!(

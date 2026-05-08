@@ -183,9 +183,6 @@ services:
       - REDIS_URL=redis://redis:6379
       - RPC_URL=${SOLANA_RPC_URL}
       - API_KEY=${API_KEY:-}
-      - POLYMARKET_ENABLED=true
-      - POLYMARKET_MIN_LIQUIDITY=${POLYMARKET_MIN_LIQUIDITY:-1000}
-      - POLYMARKET_SCAN_INTERVAL=${POLYMARKET_SCAN_INTERVAL:-120}
     volumes:
       - ./config:/app/config
     depends_on:

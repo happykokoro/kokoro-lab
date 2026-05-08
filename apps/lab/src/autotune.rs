@@ -43,9 +43,21 @@ pub async fn run_autotune_cycle(state: &LabState) {
 
     // Define tunable parameter bounds (confidence threshold, innovation scale, flow scale)
     let bounds = vec![
-        ParamBound { name: "confidence_threshold".into(), min: 0.3, max: 0.95 },
-        ParamBound { name: "innovation_scale".into(), min: 0.1, max: 5.0 },
-        ParamBound { name: "flow_scale".into(), min: 0.1, max: 5.0 },
+        ParamBound {
+            name: "confidence_threshold".into(),
+            min: 0.3,
+            max: 0.95,
+        },
+        ParamBound {
+            name: "innovation_scale".into(),
+            min: 0.1,
+            max: 5.0,
+        },
+        ParamBound {
+            name: "flow_scale".into(),
+            min: 0.1,
+            max: 5.0,
+        },
     ];
 
     // Initial params: midpoints of bounds

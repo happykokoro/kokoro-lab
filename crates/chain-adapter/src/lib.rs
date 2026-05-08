@@ -48,4 +48,3 @@ pub trait ChainAdapter: Send + Sync {
     /// Compute an explorer URL for an address.
     fn explorer_address_url(&self, address: &str) -> String;
 }
-

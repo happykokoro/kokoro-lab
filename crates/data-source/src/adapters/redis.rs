@@ -140,10 +140,14 @@ impl DataSourceAdapter for RedisStreamAdapter {
                             if is_proto {
                                 // Proto path: decode MarketEvent envelope, use its fields directly
                                 if let Some(redis::Value::BulkString(bytes)) = id.map.get("data") {
-                                    match prost::Message::decode(&bytes[..]) as Result<kokoro_proto::common::MarketEvent, _> {
+                                    match prost::Message::decode(&bytes[..])
+                                        as Result<kokoro_proto::common::MarketEvent, _>
+                                    {
                                         Ok(proto_event) => {
                                             // Serialize the payload variant to JSON for normalize()
-                                            let payload_json = if let Some(ref payload) = proto_event.payload {
+                                            let payload_json = if let Some(ref payload) =
+                                                proto_event.payload
+                                            {
                                                 serde_json::to_value(payload).unwrap_or_default()
                                             } else {
                                                 serde_json::Value::Object(Default::default())
@@ -157,11 +161,19 @@ impl DataSourceAdapter for RedisStreamAdapter {
                                                 payload: payload_json,
                                             };
                                             if let Err(e) = bus.publish(&event).await {
-                                                tracing::warn!("{} publish error: {}", self.stream_name, e);
+                                                tracing::warn!(
+                                                    "{} publish error: {}",
+                                                    self.stream_name,
+                                                    e
+                                                );
                                             }
                                         }
                                         Err(e) => {
-                                            tracing::warn!("{} proto decode error: {}", self.stream_name, e);
+                                            tracing::warn!(
+                                                "{} proto decode error: {}",
+                                                self.stream_name,
+                                                e
+                                            );
                                         }
                                     }
                                 }

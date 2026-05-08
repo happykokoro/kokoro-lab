@@ -64,7 +64,7 @@ impl Metrics {
         let opps = self.opportunities_received.load(Ordering::Relaxed);
         let profit_lamports = self.total_profit_lamports.load(Ordering::Relaxed);
         let exec_time = self.total_execution_time_ms.load(Ordering::Relaxed);
-        let avg_exec_time = if total > 0 { exec_time / total } else { 0 };
+        let avg_exec_time = exec_time.checked_div(total).unwrap_or(0);
         let profit_sol = profit_lamports as f64 / 1_000_000_000.0;
 
         format!(

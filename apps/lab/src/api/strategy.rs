@@ -37,7 +37,8 @@ pub(crate) async fn reload_strategy(
 
     if has_patches && toml_content.is_none() {
         return Err(AppError::bad_request(
-            "patch-based param updates are not yet supported; send full toml_content instead".to_string(),
+            "patch-based param updates are not yet supported; send full toml_content instead"
+                .to_string(),
         ));
     }
 

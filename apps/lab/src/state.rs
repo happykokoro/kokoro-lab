@@ -191,26 +191,66 @@ impl LabState {
 
     // ── Backwards-compatible accessors (use subsystem.field in new code) ──
 
-    pub fn prediction_store(&self) -> &Mutex<PredictionStore> { &self.prediction.store }
-    pub fn conformal(&self) -> &Mutex<ConformalWrapper> { &self.prediction.conformal }
-    pub fn experts(&self) -> &Mutex<ExpertAggregator> { &self.prediction.experts }
-    pub fn event_store(&self) -> &Option<Arc<EventStore>> { &self.observability.event_store }
-    pub fn trace_store(&self) -> &Arc<TraceStore> { &self.observability.trace_store }
-    pub fn correlation(&self) -> &Arc<CorrelationMonitor> { &self.observability.correlation }
-    pub fn attribution(&self) -> &Arc<AttributionTracker> { &self.observability.attribution }
-    pub fn convergence_history(&self) -> &Mutex<Vec<ConvergenceEvent>> { &self.observability.convergence_history }
-    pub fn price_history(&self) -> &Mutex<Vec<PricePoint>> { &self.observability.price_history }
-    pub fn equity_history(&self) -> &Mutex<Vec<EquityPoint>> { &self.observability.equity_history }
-    pub fn sse_bus(&self) -> &SSEBus { &self.infra.sse_bus }
-    pub fn alert_config(&self) -> &Arc<AlertConfigStore> { &self.infra.alert_config }
-    pub fn backtest_queue(&self) -> &BacktestJobQueue { &self.backtest.queue }
-    pub fn db_pool(&self) -> &Option<kokoro_db::DbPool> { &self.infra.db_pool }
-    pub fn tenants(&self) -> &TenantManager { &self.extensions.tenants }
-    pub fn wasm_factors(&self) -> &factor_wasm::WasmFactorStore { &self.extensions.wasm_factors }
-    pub fn consensus_store(&self) -> &Arc<factor_consensus::ContributionStore> { &self.extensions.consensus_store }
-    pub fn universe(&self) -> &Arc<universe::TokenUniverseEngine> { &self.extensions.universe }
-    pub fn profiles(&self) -> &Arc<universe::ProfileRegistry> { &self.extensions.profiles }
-    pub fn copilot(&self) -> &CopilotState { &self.copilot }
+    pub fn prediction_store(&self) -> &Mutex<PredictionStore> {
+        &self.prediction.store
+    }
+    pub fn conformal(&self) -> &Mutex<ConformalWrapper> {
+        &self.prediction.conformal
+    }
+    pub fn experts(&self) -> &Mutex<ExpertAggregator> {
+        &self.prediction.experts
+    }
+    pub fn event_store(&self) -> &Option<Arc<EventStore>> {
+        &self.observability.event_store
+    }
+    pub fn trace_store(&self) -> &Arc<TraceStore> {
+        &self.observability.trace_store
+    }
+    pub fn correlation(&self) -> &Arc<CorrelationMonitor> {
+        &self.observability.correlation
+    }
+    pub fn attribution(&self) -> &Arc<AttributionTracker> {
+        &self.observability.attribution
+    }
+    pub fn convergence_history(&self) -> &Mutex<Vec<ConvergenceEvent>> {
+        &self.observability.convergence_history
+    }
+    pub fn price_history(&self) -> &Mutex<Vec<PricePoint>> {
+        &self.observability.price_history
+    }
+    pub fn equity_history(&self) -> &Mutex<Vec<EquityPoint>> {
+        &self.observability.equity_history
+    }
+    pub fn sse_bus(&self) -> &SSEBus {
+        &self.infra.sse_bus
+    }
+    pub fn alert_config(&self) -> &Arc<AlertConfigStore> {
+        &self.infra.alert_config
+    }
+    pub fn backtest_queue(&self) -> &BacktestJobQueue {
+        &self.backtest.queue
+    }
+    pub fn db_pool(&self) -> &Option<kokoro_db::DbPool> {
+        &self.infra.db_pool
+    }
+    pub fn tenants(&self) -> &TenantManager {
+        &self.extensions.tenants
+    }
+    pub fn wasm_factors(&self) -> &factor_wasm::WasmFactorStore {
+        &self.extensions.wasm_factors
+    }
+    pub fn consensus_store(&self) -> &Arc<factor_consensus::ContributionStore> {
+        &self.extensions.consensus_store
+    }
+    pub fn universe(&self) -> &Arc<universe::TokenUniverseEngine> {
+        &self.extensions.universe
+    }
+    pub fn profiles(&self) -> &Arc<universe::ProfileRegistry> {
+        &self.extensions.profiles
+    }
+    pub fn copilot(&self) -> &CopilotState {
+        &self.copilot
+    }
 
     pub async fn new(strategy_path: &str, filters: &FactorFilters) -> Result<Self> {
         Self::build(strategy_path, false, filters).await
@@ -240,7 +280,10 @@ impl LabState {
             .unwrap_or_else(|_| "data/lab-events.jsonl".to_string());
         if let Some(parent) = std::path::Path::new(&event_store_path).parent() {
             if let Err(e) = tokio::fs::create_dir_all(parent).await {
-                tracing::warn!("Failed to create event store directory {}: {e}", parent.display());
+                tracing::warn!(
+                    "Failed to create event store directory {}: {e}",
+                    parent.display()
+                );
             }
         }
 
@@ -378,7 +421,9 @@ impl LabState {
             extensions: ExtensionState {
                 tenants: TenantManager::new(correlation_threshold),
                 wasm_factors: factor_wasm::WasmFactorStore::new(Default::default()),
-                consensus_store: Arc::new(factor_consensus::ContributionStore::new(config.consensus_window_secs as i64)),
+                consensus_store: Arc::new(factor_consensus::ContributionStore::new(
+                    config.consensus_window_secs as i64,
+                )),
                 universe: universe_engine,
                 profiles,
             },

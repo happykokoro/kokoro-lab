@@ -3,8 +3,8 @@ use execution::traits::ExecutionBackend;
 use execution::types::{BackendExecutionResult, ValidatedOrder};
 use tracing::{info, warn};
 
-use crate::types::{IbConfig, IbOrder, IbOrderStatus, IbOrderType, IbTif};
 use crate::tws_client::TwsClient;
+use crate::types::{IbConfig, IbOrder, IbOrderStatus, IbOrderType, IbTif};
 
 /// IB live execution backend. Connects to IB Gateway or TWS over TCP.
 ///
@@ -52,7 +52,10 @@ impl ExecutionBackend for IbLiveBackend {
 
         let ib_order = IbOrder {
             client_order_id: order.order_id.clone(),
-            symbol: order.token_symbol.clone().unwrap_or_else(|| order.token_mint.clone()),
+            symbol: order
+                .token_symbol
+                .clone()
+                .unwrap_or_else(|| order.token_mint.clone()),
             exchange: "SMART".to_string(),
             currency: "USD".to_string(),
             sec_type: "STK".to_string(),
@@ -99,9 +102,9 @@ impl ExecutionBackend for IbLiveBackend {
                 }
             }
             IbOrderStatus::Rejected => {
-                let err = response
-                    .error_message
-                    .unwrap_or_else(|| format!("IB rejected order (code: {:?})", response.error_code));
+                let err = response.error_message.unwrap_or_else(|| {
+                    format!("IB rejected order (code: {:?})", response.error_code)
+                });
                 warn!(order_id = %order.order_id, error = %err, "IB live order rejected");
                 BackendExecutionResult {
                     success: false,
@@ -146,7 +149,9 @@ mod tests {
 
     async fn make_backend() -> IbLiveBackend {
         let config = IbConfig::default();
-        IbLiveBackend::new(config).await.expect("stub connect should succeed")
+        IbLiveBackend::new(config)
+            .await
+            .expect("stub connect should succeed")
     }
 
     fn make_test_order() -> ValidatedOrder {

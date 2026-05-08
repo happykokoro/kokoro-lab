@@ -35,8 +35,6 @@ impl StreamNames {
     pub const ARB_OPPORTUNITIES: &'static str = "stream:arb-opportunities";
     /// Pricing service → lab: pool state snapshots
     pub const POOL_STATE: &'static str = "stream:pool-state";
-    /// Polymarket data adapter → lab: prediction market events
-    pub const POLYMARKET: &'static str = "stream:polymarket";
     /// Equity data adapter → lab: equity bar data
     pub const EQUITY_BARS: &'static str = "stream:equity-bars";
     /// Social sentiment adapter → lab: social media signals
@@ -448,7 +446,10 @@ impl RedisStreamClient {
                                 match serde_json::from_str::<T>(&data_str) {
                                     Ok(msg) => messages.push(msg),
                                     Err(e) => {
-                                        warn!("Failed to deserialize message from {}: {}", stream, e);
+                                        warn!(
+                                            "Failed to deserialize message from {}: {}",
+                                            stream, e
+                                        );
                                     }
                                 }
                             }

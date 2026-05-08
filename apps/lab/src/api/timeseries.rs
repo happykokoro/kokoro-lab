@@ -1,9 +1,8 @@
 use super::error::AppError;
 use super::responses::{
-    AdfRequest, AdfResponse, AutocorrelationRequest, AutocorrelationResponse,
-    EwmaRequest, EwmaResponse, GarchRequest, GarchResponse, HurstRequest, HurstResponse,
-    JumpDetectionRequest, JumpDetectionResponse, JumpEntry, KmeansRequest, KmeansResponse,
-    LagEntry,
+    AdfRequest, AdfResponse, AutocorrelationRequest, AutocorrelationResponse, EwmaRequest,
+    EwmaResponse, GarchRequest, GarchResponse, HurstRequest, HurstResponse, JumpDetectionRequest,
+    JumpDetectionResponse, JumpEntry, KmeansRequest, KmeansResponse, LagEntry,
 };
 use axum::{response::IntoResponse, Json};
 
@@ -23,9 +22,10 @@ pub(crate) async fn garch_endpoint(
         ));
     }
     if body.returns.len() > MAX_SERIES_LEN {
-        return Err(AppError::bad_request(
-            format!("returns length {} exceeds maximum {MAX_SERIES_LEN}", body.returns.len()),
-        ));
+        return Err(AppError::bad_request(format!(
+            "returns length {} exceeds maximum {MAX_SERIES_LEN}",
+            body.returns.len()
+        )));
     }
 
     // If user provides alpha/beta, use those params; otherwise fit from data.
@@ -70,9 +70,10 @@ pub(crate) async fn hurst_endpoint(
         ));
     }
     if body.series.len() > MAX_SERIES_LEN {
-        return Err(AppError::bad_request(
-            format!("series length {} exceeds maximum {MAX_SERIES_LEN}", body.series.len()),
-        ));
+        return Err(AppError::bad_request(format!(
+            "series length {} exceeds maximum {MAX_SERIES_LEN}",
+            body.series.len()
+        )));
     }
 
     let hurst = quant_core::timeseries::hurst_exponent(&body.series);
@@ -99,9 +100,10 @@ pub(crate) async fn ewma_endpoint(
         return Err(AppError::bad_request("returns cannot be empty"));
     }
     if body.returns.len() > MAX_SERIES_LEN {
-        return Err(AppError::bad_request(
-            format!("returns length {} exceeds maximum {MAX_SERIES_LEN}", body.returns.len()),
-        ));
+        return Err(AppError::bad_request(format!(
+            "returns length {} exceeds maximum {MAX_SERIES_LEN}",
+            body.returns.len()
+        )));
     }
 
     let lambda = body.lambda.unwrap_or(0.94);
@@ -130,9 +132,10 @@ pub(crate) async fn jump_detection_endpoint(
         ));
     }
     if body.returns.len() > MAX_SERIES_LEN {
-        return Err(AppError::bad_request(
-            format!("returns length {} exceeds maximum {MAX_SERIES_LEN}", body.returns.len()),
-        ));
+        return Err(AppError::bad_request(format!(
+            "returns length {} exceeds maximum {MAX_SERIES_LEN}",
+            body.returns.len()
+        )));
     }
 
     let threshold = body.threshold.unwrap_or(3.0);
@@ -159,9 +162,10 @@ pub(crate) async fn autocorrelation_endpoint(
         ));
     }
     if body.series.len() > MAX_SERIES_LEN {
-        return Err(AppError::bad_request(
-            format!("series length {} exceeds maximum {MAX_SERIES_LEN}", body.series.len()),
-        ));
+        return Err(AppError::bad_request(format!(
+            "series length {} exceeds maximum {MAX_SERIES_LEN}",
+            body.series.len()
+        )));
     }
 
     let max_lag = body.max_lag.unwrap_or(20).min(body.series.len() - 1);
@@ -186,9 +190,10 @@ pub(crate) async fn adf_endpoint(
         ));
     }
     if body.series.len() > MAX_SERIES_LEN {
-        return Err(AppError::bad_request(
-            format!("series length {} exceeds maximum {MAX_SERIES_LEN}", body.series.len()),
-        ));
+        return Err(AppError::bad_request(format!(
+            "series length {} exceeds maximum {MAX_SERIES_LEN}",
+            body.series.len()
+        )));
     }
 
     let (statistic, is_stationary) = quant_core::timeseries::adf_statistic(&body.series);
@@ -210,23 +215,27 @@ pub(crate) async fn kmeans_endpoint(
         return Err(AppError::bad_request("k must be > 0"));
     }
     if body.k > MAX_K {
-        return Err(AppError::bad_request(
-            format!("k={} exceeds maximum {MAX_K}", body.k),
-        ));
+        return Err(AppError::bad_request(format!(
+            "k={} exceeds maximum {MAX_K}",
+            body.k
+        )));
     }
     if body.data.len() > MAX_KMEANS_POINTS {
-        return Err(AppError::bad_request(
-            format!("data length {} exceeds maximum {MAX_KMEANS_POINTS}", body.data.len()),
-        ));
+        return Err(AppError::bad_request(format!(
+            "data length {} exceeds maximum {MAX_KMEANS_POINTS}",
+            body.data.len()
+        )));
     }
     let dim = body.data[0].len();
     if dim > MAX_KMEANS_DIM {
-        return Err(AppError::bad_request(
-            format!("dimension {dim} exceeds maximum {MAX_KMEANS_DIM}"),
-        ));
+        return Err(AppError::bad_request(format!(
+            "dimension {dim} exceeds maximum {MAX_KMEANS_DIM}"
+        )));
     }
     if body.data.iter().any(|row| row.len() != dim) {
-        return Err(AppError::bad_request("all data points must have the same dimension"));
+        return Err(AppError::bad_request(
+            "all data points must have the same dimension",
+        ));
     }
 
     let max_iter = body.max_iter.unwrap_or(100).min(MAX_KMEANS_ITER);

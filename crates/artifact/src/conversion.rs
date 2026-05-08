@@ -183,7 +183,7 @@ take_profit_pct = 25.0
         assert_eq!(hydrated.factors[1].name, "order-flow");
         assert_eq!(hydrated.factors[1].role, FactorRole::Confirmation);
         assert!((hydrated.risk.stop_loss_pct - original.risk.stop_loss_pct).abs() < f64::EPSILON);
-        assert_eq!(hydrated.composition.require_primary, true);
+        assert!(hydrated.composition.require_primary);
     }
 
     #[test]

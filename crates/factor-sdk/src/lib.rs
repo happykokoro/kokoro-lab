@@ -138,7 +138,8 @@ pub enum Direction {
 #[macro_export]
 macro_rules! kokoro_factor {
     ($create:expr) => {
-        static FACTOR: std::sync::OnceLock<Box<dyn $crate::Factor + Send + Sync>> = std::sync::OnceLock::new();
+        static FACTOR: std::sync::OnceLock<Box<dyn $crate::Factor + Send + Sync>> =
+            std::sync::OnceLock::new();
 
         #[no_mangle]
         pub extern "C" fn factor_init() {

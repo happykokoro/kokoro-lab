@@ -19,7 +19,11 @@ impl ExecutionRouter {
 
     pub fn register(&mut self, chain: impl Into<String>, backend: Box<dyn ExecutionBackend>) {
         let chain = chain.into();
-        info!("Registered execution backend '{}' for chain '{}'", backend.name(), chain);
+        info!(
+            "Registered execution backend '{}' for chain '{}'",
+            backend.name(),
+            chain
+        );
         self.backends.insert(chain, backend);
     }
 
@@ -28,7 +32,10 @@ impl ExecutionRouter {
     }
 
     fn resolve_chain(&self, order: &ValidatedOrder) -> String {
-        order.chain.clone().unwrap_or_else(|| self.default_chain.clone())
+        order
+            .chain
+            .clone()
+            .unwrap_or_else(|| self.default_chain.clone())
     }
 }
 
@@ -38,7 +45,12 @@ impl ExecutionBackend for ExecutionRouter {
         let chain = self.resolve_chain(order);
         match self.backends.get(&chain) {
             Some(backend) => {
-                info!("Routing order {} to chain '{}' via '{}'", order.order_id, chain, backend.name());
+                info!(
+                    "Routing order {} to chain '{}' via '{}'",
+                    order.order_id,
+                    chain,
+                    backend.name()
+                );
                 backend.execute(order).await
             }
             None => {
@@ -49,7 +61,10 @@ impl ExecutionBackend for ExecutionRouter {
                     fill_price: None,
                     actual_slippage_bps: None,
                     execution_time_ms: 0,
-                    error: Some(format!("No execution backend registered for chain '{}'", chain)),
+                    error: Some(format!(
+                        "No execution backend registered for chain '{}'",
+                        chain
+                    )),
                 }
             }
         }
@@ -97,8 +112,12 @@ mod tests {
             }
         }
 
-        async fn cancel(&self, _order_id: &str) -> bool { true }
-        fn name(&self) -> &str { &self.chain_name }
+        async fn cancel(&self, _order_id: &str) -> bool {
+            true
+        }
+        fn name(&self) -> &str {
+            &self.chain_name
+        }
     }
 
     fn mock_order(chain: Option<&str>) -> ValidatedOrder {
@@ -128,14 +147,20 @@ mod tests {
         let poly_executed = Arc::new(AtomicBool::new(false));
 
         let mut router = ExecutionRouter::new("solana");
-        router.register("solana", Box::new(MockBackend {
-            chain_name: "solana-paper".into(),
-            executed: sol_executed.clone(),
-        }));
-        router.register("polygon", Box::new(MockBackend {
-            chain_name: "polymarket-paper".into(),
-            executed: poly_executed.clone(),
-        }));
+        router.register(
+            "solana",
+            Box::new(MockBackend {
+                chain_name: "solana-paper".into(),
+                executed: sol_executed.clone(),
+            }),
+        );
+        router.register(
+            "polygon",
+            Box::new(MockBackend {
+                chain_name: "polygon-paper".into(),
+                executed: poly_executed.clone(),
+            }),
+        );
 
         // Route to polygon
         let result = router.execute(&mock_order(Some("polygon"))).await;
@@ -148,10 +173,13 @@ mod tests {
     async fn test_default_chain() {
         let sol_executed = Arc::new(AtomicBool::new(false));
         let mut router = ExecutionRouter::new("solana");
-        router.register("solana", Box::new(MockBackend {
-            chain_name: "solana-paper".into(),
-            executed: sol_executed.clone(),
-        }));
+        router.register(
+            "solana",
+            Box::new(MockBackend {
+                chain_name: "solana-paper".into(),
+                executed: sol_executed.clone(),
+            }),
+        );
 
         // No chain specified -> use default
         let result = router.execute(&mock_order(None)).await;

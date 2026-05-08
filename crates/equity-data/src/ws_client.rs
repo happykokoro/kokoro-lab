@@ -12,10 +12,7 @@ impl AlpacaWsClient {
         Self { config }
     }
 
-    pub async fn connect_and_stream<F>(
-        &self,
-        mut on_bar: F,
-    ) -> Result<(), String>
+    pub async fn connect_and_stream<F>(&self, mut on_bar: F) -> Result<(), String>
     where
         F: FnMut(AlpacaBar) + Send,
     {

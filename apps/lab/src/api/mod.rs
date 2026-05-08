@@ -13,11 +13,9 @@ mod intel;
 mod metrics;
 mod mev;
 mod microstructure;
-#[cfg(feature = "polymarket")]
-mod polymarket;
 mod positions;
-mod quant;
 mod predictions;
+mod quant;
 pub(crate) mod rate_limit;
 mod rebalance;
 pub(crate) mod replay;
@@ -45,7 +43,7 @@ use tower_http::cors::CorsLayer;
 pub(crate) const DEFAULT_SYNTHETIC_MINT: &str = "SYNTHxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
 
 pub fn router(state: Arc<AppState>) -> Router {
-    let mut app = Router::new()
+    let app = Router::new()
         // --- Signals ---
         .nest(
             "/api/signals",
@@ -194,7 +192,10 @@ pub fn router(state: Arc<AppState>) -> Router {
                 .route("/hurst", post(timeseries::hurst_endpoint))
                 .route("/ewma", post(timeseries::ewma_endpoint))
                 .route("/jump-detection", post(timeseries::jump_detection_endpoint))
-                .route("/autocorrelation", post(timeseries::autocorrelation_endpoint))
+                .route(
+                    "/autocorrelation",
+                    post(timeseries::autocorrelation_endpoint),
+                )
                 .route("/adf", post(timeseries::adf_endpoint))
                 .route("/kmeans", post(timeseries::kmeans_endpoint))
                 // Feature extraction (signal-core)
@@ -274,24 +275,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/equity-curve", get(chart_data::get_equity_curve))
         .route("/api/stream", get(stream::sse_handler));
 
-    // --- Polymarket (conditionally compiled) ---
-    #[cfg(feature = "polymarket")]
-    {
-        app = app.nest(
-            "/api/polymarket",
-            Router::new()
-                .route("/markets", get(polymarket::get_markets))
-                .route("/markets/{id}", get(polymarket::get_market))
-                .route("/arbitrage", get(polymarket::get_arbitrage))
-                .route("/copula", get(polymarket::get_copula))
-                .route("/positions", get(polymarket::get_positions))
-                .route("/simulate", post(polymarket::simulate))
-                .route("/simulation", post(polymarket::simulate))
-                .route("/quotes/{id}", get(polymarket::get_quotes))
-                .route("/backtest", post(polymarket::backtest)),
-        );
-    }
-
     // --- State & middleware ---
     app.with_state(state)
         .layer(RateLimitLayer::new(20.0, 60))
@@ -336,11 +319,13 @@ async fn get_swaps(
         es.query(Some(&event_store::EventType::Signal), None, None, Some(100))
             .unwrap_or_default()
             .into_iter()
-            .map(|e| serde_json::json!({
-                "id": e.id,
-                "timestamp": e.timestamp,
-                "payload": e.payload,
-            }))
+            .map(|e| {
+                serde_json::json!({
+                    "id": e.id,
+                    "timestamp": e.timestamp,
+                    "payload": e.payload,
+                })
+            })
             .collect()
     } else {
         Vec::new()

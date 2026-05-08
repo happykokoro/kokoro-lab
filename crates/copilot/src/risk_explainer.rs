@@ -290,6 +290,9 @@ mod tests {
             circuit_breaker_active: false,
             regime: "Ranging".into(),
         };
-        assert!(explainer.explain_state(&hot).summary.contains("High exposure"));
+        assert!(explainer
+            .explain_state(&hot)
+            .summary
+            .contains("High exposure"));
     }
 }

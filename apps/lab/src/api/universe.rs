@@ -7,9 +7,7 @@ use axum::{
 };
 use std::sync::Arc;
 
-pub(crate) async fn get_universe_stats(
-    State(state): State<Arc<AppState>>,
-) -> impl IntoResponse {
+pub(crate) async fn get_universe_stats(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     Json(state.universe().stats())
 }
 
