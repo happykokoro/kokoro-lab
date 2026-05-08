@@ -1,167 +1,367 @@
 # Kokoro Lab
 
-A Rust quantitative trading framework with multi-chain (Solana, EVM) and
-traditional-market support, factor pipelines, a backtest engine, and an
-interactive research workbench.
+A Rust quantitative trading framework for crypto and traditional markets:
+20+ factor crates, a backtest engine with walk-forward and Monte Carlo
+analysis, paper-trading execution with configurable slippage, an
+event-sourced research workbench (Lab) and a separate live execution
+robot (Engine), plus a Python research mirror over the same Redis
+Streams and protobuf interfaces.
 
-This is the self-hosted, open-source edition. The proprietary SaaS shell
-(multi-tenancy, billing, hosted platform UI) is not part of this repository.
+This is the self-hosted, open-source edition. It runs against historical
+or local data out of the box; live on-chain pipelines require external
+data services that are not bundled (see _Self-hosting_ below).
 
 ---
 
 ## Status
 
-Under active development. APIs and crate boundaries are still evolving.
-This release does not constitute investment advice. The framework runs
-against historical or local data out of the box; live on-chain pipelines
-require external services that are not bundled (see "Self-hosted" below).
+Under active development. APIs and crate boundaries still evolve.
+Nothing here constitutes investment advice, and the framework is not
+audited for production trading use. The proprietary SaaS shell
+(multi-tenancy, billing, hosted UI) is not part of this repository.
 
-## Architecture
+`cargo check`, `cargo clippy --workspace -- -D warnings`, and
+`cargo test --workspace` all pass against the pinned toolchain.
 
-The repository is organized as a single Cargo workspace with three layers:
+---
 
-### Core engine (`crates/`)
+## What's inside
 
-The compute and pricing layer, broken into focused crates:
+### Factor library — 20+ crates
 
-- **Factor library** — `factor-core`, `factor-registry`, plus per-domain
-  crates: `factor-order-flow`, `factor-cluster-activity`,
-  `factor-depth-quality`, `factor-price-trend`, `factor-swap-momentum`,
-  `factor-hawkes`, `factor-amm-state`, `factor-whale-flow`,
-  `factor-smart-money`, `factor-enhanced`, `factor-regime`, `factor-ai`,
-  `factor-equity`, `factor-options`, `factor-forex`, `factor-social`,
-  `factor-consensus`.
-- **Signal pipeline** — `pipeline`, `pipeline-runner`, `composer`,
-  `correlation`, `attribution`, `decision-trace`, `signal-core`,
-  `signal-generator`, `signal-store`, `dsp-filters`, `market-detectors`.
-- **Risk and portfolio** — `risk`, `portfolio`, `positions`, `universe`,
-  `rebalance`, `portfolio-orchestrator`.
-- **Execution** — `execution`, `exec-paper`, `exec-alpaca`, `exec-ib`,
-  `exec-options`.
-- **Multi-chain primitives** — `chain-adapter`, `evm-adapter`, `amm-math`,
-  `mev-strategies`, `arbitrage`, `onchain-intel`.
-- **Quant tooling** — `quant-core` (Monte Carlo, copulas, Black-Scholes,
-  Greeks, VaR, GARCH, k-means), `prediction`, `backtest-engine`.
-- **Data adapters** — `data-source`, `equity-data`, `options-data`,
-  `forex-data`, `social-sentiment`.
-- **Infrastructure** — `proto`, `blackboard`, `event-store`, `db`,
-  `artifact`, `factor-sdk`, `factor-wasm`, `copilot`.
+Group | Crates | Techniques
+--- | --- | ---
+Trend / momentum | `factor-price-trend`, `factor-swap-momentum`, `factor-order-flow` | Moving averages, Kalman / UKF / particle filtering, order-flow imbalance
+Microstructure | `factor-depth-quality`, `factor-amm-state` | Order-book depth analysis, AMM reserve and impermanent-loss modelling
+On-chain behavioural | `factor-hawkes`, `factor-smart-money`, `factor-whale-flow`, `factor-cluster-activity`, `factor-social` | Hawkes self-exciting point processes for swap-cascade detection, smart-money / whale tracking, Louvain wallet clustering, on-chain social signal aggregation
+Regime / risk | `factor-regime` | Volatility-and-trend regime classification (trending / ranging / volatile)
+Traditional markets | `factor-equity`, `factor-options`, `factor-forex` | Equity factor signals, gamma-scalping setups, FX carry
+AI / composite | `factor-ai`, `factor-enhanced`, `factor-consensus` | Learned factor ensembles, multi-sub-signal composites, crowd-aggregated predictors
+Infrastructure | `factor-core`, `factor-registry`, `factor-sdk`, `factor-wasm` | The `AlphaFactor` trait, registry, in-tree SDK, and a WebAssembly runtime for user-uploaded factor modules
 
-### Applications (`apps/`)
+The `factor-hawkes` crate models swap arrival intensity as
+`λ(t) = μ + Σ α exp(−β (t − tᵢ))` with configurable baseline,
+excitation, decay, and cascade threshold
+(`crates/factor-hawkes/src/lib.rs`).
 
-- **`apps/lab`** — research workbench (HTTP/WS API consumed by the
-  optional frontend). Loads historical replays, runs factor pipelines,
-  drives the backtest engine, and stores artifacts.
-- **`apps/engine`** — live execution loop. Subscribes to data streams,
-  evaluates the signal pipeline, and dispatches orders through the
-  execution adapters.
+### Quant tooling — `crates/quant-core`
 
-### Services (`services/`)
+- **Black–Scholes** option pricing with analytical Greeks (delta, gamma,
+  theta, vega, rho) and a Newton–Raphson implied-volatility solver
+  (`crates/quant-core/src/options.rs`).
+- **Monte Carlo** with five variance-reduction techniques: importance
+  sampling, antithetic variates, stratified sampling, control variates,
+  and GBM path generation (`crates/quant-core/src/montecarlo.rs`).
+- **Copulas** — Gaussian, Student-t, and Clayton families with
+  rank-based fitting (`crates/quant-core/src/copula.rs`).
+- **Time-series**: GARCH(1,1) with grid-search fitting and variance
+  targeting, Hurst exponent (rescaled-range), EWMA volatility, jump
+  detection, autocorrelation, ADF stationarity, k-means
+  (`crates/quant-core/src/timeseries.rs`).
+- **Portfolio**: Markowitz mean-variance, efficient frontier
+  (`crates/quant-core/src/portfolio.rs`).
+- **Scoring**: Brier score, ROC-AUC
+  (`crates/quant-core/src/scoring.rs`).
 
-I/O and integration helpers shared by the apps:
+### Prediction module — `crates/prediction`
 
-- **`services/shared`** — Redis Streams client, structured config loader,
-  shared telemetry, common HTTP middleware.
-- **`services/shared-types`** — wire types shared across services and
-  with the optional TypeScript frontend (via `typeshare`).
+- **IMM** (Interacting Multiple Model) — regime-conditional Kalman
+  filters with persistent / mean-reverting / random-walk velocity
+  models and probabilistic regime mixing.
+- **RBPF** (Rao-Blackwellized Particle Filter) — particle filtering
+  with marginalised Kalman updates and effective-sample-size
+  resampling.
+- **Stochastic-volatility** dual filter.
+- **Conformal prediction** wrappers for calibrated intervals.
+- **Expert aggregation** of heterogeneous predictors with weights
+  tuned via Nelder–Mead optimisation
+  (`crates/prediction/src/autotune.rs`).
 
-### Python research workbench (`lab-py/`)
+### AMM math — `crates/amm-math`
 
-A FastAPI server mirroring the Lab API surface for users who want to
-prototype factors and signals in Python before porting to Rust.
+Constant-product (`xy = k`) slippage and price-impact, concentrated-
+liquidity tick traversal with per-level liquidity consumption, and
+fixed-or-volatility-scaled fee models (`crates/amm-math/src/lib.rs`).
 
-## Build and run
+### Backtest engine — `crates/backtest-engine`
 
-Requirements:
+- **`BacktestRunner`** — single-pass replay over historical price data.
+- **`ParameterOptimizer`** — grid or random search over factor and
+  composition parameter ranges.
+- **`WalkForwardAnalyzer`** — rolling train / test windows with
+  parameter retraining at each step.
+- **`MonteCarloSimulator`** — randomised path generation for
+  confidence intervals on backtest outcomes.
 
-- Rust 1.78 or newer (stable).
-- Docker and Docker Compose v2 for the optional infrastructure stack
-  (Redis, Postgres, Prometheus, Grafana).
+Exposed at the API as `POST /api/backtest`,
+`POST /api/backtest/walk-forward`, `POST /api/backtest/optimize`,
+`POST /api/backtest/monte-carlo`, plus an async job queue
+(`POST /api/backtest/submit` → `GET /api/backtest/jobs/{id}`).
 
-Compile and test the workspace:
+### Paper trading — `crates/exec-paper`
 
-```sh
+Three slippage models, all configurable per strategy:
+
+- `Fixed { bps }` — constant basis-point slippage.
+- `Linear { base, size_factor }` — base + size-proportional impact.
+- `DepthAware { base, depth, exponent }` — square-root impact model
+  parameterised by liquidity depth.
+
+Orders that exceed a configured slippage tolerance are rejected before
+the simulated fill (`crates/exec-paper/src/lib.rs`).
+
+### Event store and replay — `crates/event-store`
+
+Append-only JSONL log of `Signal`, `CompositionDecision`,
+`RiskDecision`, `TradeExecution`, `ParameterChange`, `FactorEnabled` /
+`Disabled`, `StrategyReload`, `PositionOpened`, `PositionClosed`. Query
+by event type, time range, or limit. The full decision pipeline can be
+replayed deterministically against a recorded JSONL stream — this is
+how regression tests for factor changes work.
+
+### Custom factors via WebAssembly
+
+`apps/lab/src/api/custom_factors.rs` accepts multipart uploads of
+compiled WASM modules (max 5 MB) that implement the factor SDK
+contract; `crates/factor-wasm` provides the runtime. Strategies can
+reference user-uploaded factors by ID alongside the in-tree ones.
+
+### Alerts — `apps/lab/src/alerts/channels.rs`
+
+Telegram (MarkdownV2), Discord (embeds), Slack (formatted blocks), and
+generic webhooks (custom headers). Each channel exposes test and
+status verification endpoints. Routing rules and thresholds are
+configured at runtime.
+
+### Lab HTTP / WebSocket API — `apps/lab`
+
+Axum-based, ~30 route groups including:
+
+- `/api/signals/*` — pending / approved signals, manual approve / reject
+- `/api/positions/*` — open positions, history, summary, force-close
+- `/api/factors/*` — factor list and per-factor scorecard / accuracy
+- `/api/predictions/*` — current predictions and historical accuracy
+- `/api/backtest/*` — single-pass, async job queue, walk-forward, Monte Carlo, optimise
+- `/api/execution/*` — current execution config, reload, fill history
+- `/api/diagnostics/*` — filter state, confidence distribution, prediction diagnostics, convergence history
+- `/api/rebalance/*` — drift, plan, targets, execute
+- `/api/alerts/*` — channel CRUD, preferences, history, test
+- `/api/custom-factors/*` — WASM factor upload / list / delete
+- `/api/consensus/*` — crowd-signal aggregation across contributors
+- `/api/quant/*` — Black–Scholes, MC option pricing, GBM, fit-T, Markowitz,
+  efficient frontier, copula simulation, GARCH, Hurst, EWMA, jump
+  detection, autocorrelation, ADF, k-means, feature extraction
+- `/api/price-history` — OHLCV in TradingView widget format
+  (`{time, open, high, low, close, volume}`)
+- `/api/equity-curve` — equity curve points
+- `/api/mev/*` — MEV bot deploy / list / stop / status
+- `/api/intel/*` — whale, smart-money, token-flow, wallet-cluster intel
+- `/api/copilot/*` — chat, history, trace analysis, factor / strategy generation (BYOK LLM)
+- `/api/strategy/*`, `/api/correlation`, `/api/traces`, `/api/events` — strategy and trace inspection
+- `/api/replay/run` — replay a strategy TOML over a JSONL event recording.
+  This is the hook the external visual canvas builder calls — strategy
+  TOML can be authored programmatically, by hand, or serialised from a
+  node-graph editor.
+- `/api/universe/*` — token-universe coverage and per-token profiles
+- `/api/chains/*`, `/api/arbitrage/cross-chain` — multi-chain stats
+- `/api/tradfi/*` — equity / options / forex positions, Greeks, VaR, stress
+- `/api/session/*` — research session save / restore
+- `/api/stream` — Server-Sent Events for real-time updates
+- `/api/metrics`, `/metrics`, `/health` — Prometheus and health
+
+Per-IP rate-limited at 20 req / 60 s; permissive CORS by default
+(restrict at deploy time).
+
+### Engine — `apps/engine`
+
+A separate, lean live-execution binary. Loads a frozen strategy
+artifact (`.binpb`, `.json`, or `.toml`), initialises the factor
+registry, consumes approved signals from Redis Streams, runs the
+composition and risk pipeline, and dispatches orders through one of
+the venue adapters:
+
+- **Jito** — Solana bundle submission with tip optimisation and
+  bundle-landed metrics (`apps/engine/src/venue/jito.rs`).
+- **Jupiter** — Solana DEX aggregator quote / swap / dynamic compute
+  units (`apps/engine/src/venue/jupiter.rs`).
+- **Alpaca** and **Interactive Brokers** — placeholder traits for
+  US equities / multi-asset; not production-tested.
+
+Auto-execution is disabled by default; require `AUTO_EXECUTE=true` to
+arm. Bot count is capped (default 10).
+
+### Strategy format
+
+TOML with `metadata`, `factors` (with role: primary, confirmation,
+filter, observer), `composition` (require-primary, amplification cap,
+correlation-warning threshold), and `risk` (per-position cap, max open,
+stop-loss, take-profit). Sample templates in `strategies/templates/`
+(`balanced`, `aggressive`, `conservative`, `equity`, `hierarchical`).
+
+`crates/artifact` serialises strategies to a binary protobuf
+(`.binpb`) the Engine consumes — same content, faster to parse,
+cryptographically hashable.
+
+### Python research workbench — `lab-py`
+
+A FastAPI mirror of the Lab API in Python
+(`lab-py/src/kokoro_lab/app.py`, default port 4100). Ports a subset of
+the factors and the full quant toolkit (Black–Scholes, Monte Carlo,
+statistics, portfolio, copulas, GARCH); consumes the same Redis
+Streams as the Rust Lab and produces signals in the same format.
+Useful for fast iteration on factor logic before promoting changes
+back into Rust.
+
+### Multi-chain primitives
+
+`crates/chain-adapter` defines the trait. `crates/evm-adapter`
+contains configuration scaffolding for Ethereum, Base, Arbitrum, and
+Polygon — RPC integration is at the service layer rather than in this
+crate. Solana is the only chain currently exercised end-to-end.
+
+### Tests
+
+`find . -name '*.rs' -exec grep -hc '#\[test\]\|#\[tokio::test\]' {} +`
+totals **1,044 test functions across 182 test files** at release.
+Categories: unit (factor logic, quant primitives, composition rules),
+integration (pipeline end-to-end, API routes), backtest replay tests,
+and Python ↔ Rust signal-format parity tests.
+
+---
+
+## Getting started
+
+### Build
+
+```bash
+git clone https://github.com/your-org/kokoro-lab.git
+cd kokoro-lab
 cargo build --workspace
 cargo test --workspace
 ```
 
-Bring up the local infrastructure (Redis + Postgres + monitoring):
+The repo pins Rust 1.95 via `rust-toolchain.toml`; rustup will install
+it on first invocation.
 
-```sh
-docker compose -f docker/docker-compose.yml up -d
+### Run the Lab locally
+
+```bash
+docker compose -f docker/docker-compose.yml up -d redis postgres
+cargo run -p lab
 ```
 
-Run the Lab and Engine apps in dev mode:
+Lab listens on `:4100` by default. With no live data feed, only the
+static and replay endpoints (`/api/replay/run`, `/api/backtest/*`,
+`/api/quant/*`) are useful — point the optional Wallet Monitor /
+Pricing Service at the running Redis to populate live streams.
 
-```sh
-docker compose -f docker/docker-compose.lab.yml up
-docker compose -f docker/docker-compose.engine.yml up
+### Run a backtest from the CLI
+
+```bash
+cargo run -p lab --release -- --replay tests/fixtures/replay/sideways.jsonl
 ```
 
-The Python workbench:
+### Run the Python Lab
 
-```sh
+```bash
 cd lab-py
-pip install -e .
-uvicorn lab_py.main:app --reload
+uv sync
+uv run uvicorn kokoro_lab.app:app --port 4100
 ```
 
-## Self-hosted
+---
 
-This OSS edition runs against historical or operator-supplied data. Two
-on-chain ingestion components live in separate repositories and are not
-bundled here:
+## Self-hosting
 
-- **wallet-monitor** — Solana wallet event ingestion.
-- **pricing-service** — multi-source price aggregation.
+The bundled `docker-compose.yml` brings up Redis and Postgres locally,
+plus stub references to two extracted services that are not part of
+this repository:
 
-Stub them, point the configuration at your own services, or run without
-live on-chain inputs (the backtest engine and the lab are independent of
-those services).
+- **Wallet Monitor** — Solana swap-event ingestion. Set
+  `${WALLET_MONITOR_PATH}` to a local clone or remove the service from
+  the compose file to skip live ingest.
+- **Pricing Service** — multi-source price aggregation. Same pattern.
 
-The Copilot crate uses a Bring-Your-Own-Key model: an operator-supplied
-LLM API key (Anthropic, OpenAI, or any compatible endpoint) is loaded from
-the environment. There are no embedded credentials.
+Without those, the Lab and Engine still build, test, and replay
+historical data; they just won't see live on-chain events.
 
-## Configuration
+The previously-bundled visual strategy canvas (a React Flow node-graph
+editor) lived in the `frontend/` subdirectory and has been extracted
+into a separate, private repository. The strategy schema is in this
+repo (`crates/artifact`); any frontend that produces a valid strategy
+TOML can drive the Lab via `POST /api/replay/run` and the
+`POST /api/backtest/*` endpoints.
 
-Configuration is layered: defaults in code, overrides in `config/`, and
-environment-variable overrides at runtime. Hardcoded operator paths in the
-deployment docs use placeholders such as `${INSTALL_NAME}`, `${HOME}`, and
-`${PUBLIC_DOMAIN}` that you substitute for your environment.
+---
 
-## Repository layout
+## Architecture at a glance
 
 ```
-apps/             lab and engine binaries
-crates/           workspace crates (factors, signals, execution, ...)
-services/         shared I/O and types
-lab-py/           Python research workbench (FastAPI)
-docker/           Compose manifests and Dockerfiles
-config/           configuration templates
-docs/             architecture, development, operations notes
-proto/            protobuf schemas
-strategies/       example strategy bundles
-tests/            integration and end-to-end tests
-benches/          Criterion benchmarks
-analysis/         offline analysis notebooks and helper scripts
-monitoring/       Prometheus and Grafana assets
-scripts/          dev, deploy, and data-prep helpers
+┌──────────────┐     Redis Streams      ┌──────────────┐
+│ Lab          │ ── pending-signals ───▶│ Engine       │
+│ (research)   │ ◀── trade-executions ──│ (live)       │
+│ port 4100    │                        │ port 4200    │
+└──────┬───────┘                        └──────┬───────┘
+       │ HTTP / WS                             │
+       ▼                                       ▼
+   Postgres                                 Venues:
+   (history)                                Jito / Jupiter
+                                            Alpaca / IB
 ```
 
-## License
+Lab and Engine share the factor registry, composition rules, risk
+manager, and event store. Lab is read-mostly + paper trading; Engine
+is live execution. Neither depends on the other at runtime.
 
-Source code in this repository is licensed under the
-**PolyForm Noncommercial License 1.0.0**. Read the full text in
-[`LICENSE`](LICENSE). In short: noncommercial use is permitted; commercial
-use requires a separate license. See
-<https://polyformproject.org/licenses/noncommercial/1.0.0> for the full
-terms and the project's noncommercial-use definition.
+```
+Cargo workspace layout:
+  apps/
+    lab/        — research workbench (HTTP/WS API, paper trading)
+    engine/     — live execution robot
+  crates/
+    factor-*    — 20+ factor implementations
+    signal-*    — signal pipeline (filters, composer, generator, store)
+    prediction  — IMM, RBPF, conformal, expert aggregation
+    quant-core  — Black–Scholes, MC, copulas, GARCH, k-means, VaR
+    amm-math    — on-chain pricing primitives
+    backtest-*  — replay, walk-forward, MC, optimise
+    exec-*      — execution adapters (paper, alpaca, ib, options)
+    chain-adapter, evm-adapter, onchain-intel
+    factor-sdk, factor-wasm — extension points
+  services/
+    shared      — Redis Streams, config loader
+    shared-types— proto / serde
+  proto/        — protobuf definitions
+  lab-py/       — Python research mirror
+  strategies/   — TOML templates
+  docker/       — compose files, Dockerfiles, Prometheus config
+  config/       — devnet defaults
+```
+
+---
 
 ## Contributing
 
-Pull requests are welcome under the same license. By submitting a
-contribution you agree that it may be distributed under the
-PolyForm Noncommercial 1.0.0 terms.
+Pull requests welcome under the same license. Please:
 
-For vulnerability reporting, see [`SECURITY.md`](SECURITY.md).
+1. Run `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
+   and `cargo test --workspace` before opening a PR. The pinned Rust
+   1.95 toolchain in `rust-toolchain.toml` ensures local and CI agree.
+2. For new factors, implement `AlphaFactor` (`crates/factor-core`) and
+   register in `crates/factor-registry`. Include tests at unit and
+   replay-integration levels.
+3. For execution adapter changes, mirror the existing `crates/exec-*`
+   crate structure and keep paper-trading behaviour identical to live
+   except for the fill source.
+
+See `SECURITY.md` for vulnerability disclosure.
+
+---
+
+## License
+
+PolyForm Noncommercial 1.0.0. The full text is in `LICENSE`. In
+short: you may use, modify, and redistribute the software for any
+**non-commercial** purpose. Commercial use — including offering this
+software (or a derivative) as part of a paid service — requires a
+separate licence from the copyright holder.
