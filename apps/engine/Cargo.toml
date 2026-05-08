@@ -55,7 +55,7 @@ tonic = { workspace = true }
 prost = { workspace = true }
 reqwest = { workspace = true }
 base64 = { workspace = true }
-solana-sdk = "2.2"
+solana-sdk = "4.0"
 solana-client = "2.2"
 bs58 = "0.5"
 bincode = "1"

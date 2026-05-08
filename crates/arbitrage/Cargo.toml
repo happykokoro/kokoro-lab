@@ -21,7 +21,7 @@ toml = "1.0"
 csv = "1"
 
 # Solana
-solana-sdk = "2.2"
+solana-sdk = "4.0"
 solana-client = "2.2"
 
 # Encoding
