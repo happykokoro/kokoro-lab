@@ -1715,7 +1715,7 @@ checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
 name = "dsp-filters"
 version = "0.1.0"
 dependencies = [
- "nalgebra 0.34.1",
+ "nalgebra 0.34.2",
  "rand 0.8.5",
  "rustfft",
  "serde",
@@ -2113,7 +2113,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "factor-core",
- "nalgebra 0.34.1",
+ "nalgebra 0.34.2",
  "prediction",
  "rand 0.8.5",
  "rustfft",
@@ -2746,6 +2746,18 @@ name = "glam"
 version = "0.30.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
+
+[[package]]
+name = "glam"
+version = "0.31.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "556f6b2ea90b8d15a74e0e7bb41671c9bdf38cd9f78c284d750b9ce58a2b5be7"
+
+[[package]]
+name = "glam"
+version = "0.32.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f70749695b063ecbf6b62949ccccde2e733ec3ecbbd71d467dca4e5c6c97cca0"
 
 [[package]]
 name = "governor"
@@ -3503,7 +3515,7 @@ dependencies = [
  "futures",
  "kokoro-db",
  "kokoro-proto",
- "nalgebra 0.34.1",
+ "nalgebra 0.34.2",
  "onchain-intel",
  "options-data",
  "pipeline",
@@ -3855,9 +3867,9 @@ dependencies = [
 
 [[package]]
 name = "nalgebra"
-version = "0.34.1"
+version = "0.34.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c4d5b3eff5cd580f93da45e64715e8c20a3996342f1e466599cf7a267a0c2f5f"
+checksum = "df76ea0ff5c7e6b88689085804d6132ded0ddb9de5ca5b8aeb9eeadc0508a70a"
 dependencies = [
  "approx",
  "glam 0.14.0",
@@ -3876,6 +3888,8 @@ dependencies = [
  "glam 0.28.0",
  "glam 0.29.3",
  "glam 0.30.10",
+ "glam 0.31.1",
+ "glam 0.32.1",
  "matrixmultiply",
  "nalgebra-macros",
  "num-complex 0.4.6",
@@ -4708,7 +4722,7 @@ version = "0.1.0"
 dependencies = [
  "approx",
  "chrono",
- "nalgebra 0.34.1",
+ "nalgebra 0.34.2",
  "rand 0.8.5",
  "serde",
  "statrs",
