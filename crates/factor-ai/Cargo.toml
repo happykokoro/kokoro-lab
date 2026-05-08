@@ -13,4 +13,4 @@ chrono = { workspace = true }
 async-trait = "0.1"
 tokio = { workspace = true }
 ndarray = "0.15"
-rand = "0.8"
+rand = "0.9"

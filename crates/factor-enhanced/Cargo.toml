@@ -13,7 +13,7 @@ tracing = { workspace = true }
 chrono = { workspace = true }
 rustfft = "6.1"
 nalgebra = "0.34"
-rand = "0.8"
+rand = "0.9"
 prediction = { path = "../prediction" }
 
 [dev-dependencies]

@@ -9,7 +9,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 rustfft = "6.1"
 nalgebra = "0.34"
-rand = "0.8"
+rand = "0.9"
 
 [features]
 slow-tests = []
