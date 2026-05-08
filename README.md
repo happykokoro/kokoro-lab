@@ -1,5 +1,9 @@
 # Kokoro Lab
 
+[![CI](https://github.com/happykokoro/kokoro-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/happykokoro/kokoro-lab/actions/workflows/ci.yml)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm--NC%201.0.0-blue.svg)](LICENSE)
+[![Rust 1.95](https://img.shields.io/badge/rust-1.95-orange.svg)](rust-toolchain.toml)
+
 A Rust quantitative trading framework for crypto and traditional markets:
 20+ factor crates, a backtest engine with walk-forward and Monte Carlo
 analysis, paper-trading execution with configurable slippage, an

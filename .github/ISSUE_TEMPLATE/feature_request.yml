@@ -1,0 +1,70 @@
+name: Feature request
+description: Propose a new feature or enhancement for Kokoro Lab.
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for proposing an improvement.
+
+        Please search existing issues and discussions first to see if your idea
+        has already been raised:
+        https://github.com/happykokoro/kokoro-lab/issues?q=is%3Aissue
+        https://github.com/happykokoro/kokoro-lab/discussions
+
+        For larger design changes, consider opening a Discussion first so the
+        approach can be debated before implementation.
+  - type: input
+    id: title
+    attributes:
+      label: Short title
+      description: One-line summary of the proposed feature.
+      placeholder: e.g. add walk-forward parameter sweep to backtest engine
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation / use case
+      description: What problem does this solve? Who benefits, and how?
+    validations:
+      required: true
+  - type: textarea
+    id: approach
+    attributes:
+      label: Proposed approach
+      description: How would you implement it? API sketch, module placement, data flow, etc.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you weighed and why you discarded them.
+    validations:
+      required: false
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - factor
+        - signal pipeline
+        - backtest
+        - execution
+        - quant-core
+        - lab-py
+        - docs
+        - infra
+        - other
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I have searched existing issues and discussions for similar proposals.
+          required: true
+        - label: I am willing to contribute a pull request for this feature.
+          required: false

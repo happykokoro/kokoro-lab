@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/happykokoro/kokoro-lab/security/advisories/new
+    about: Report a security vulnerability privately. Do NOT use the public issue tracker.
+  - name: Question / Discussion
+    url: https://github.com/happykokoro/kokoro-lab/discussions
+    about: Ask a question or discuss design.
