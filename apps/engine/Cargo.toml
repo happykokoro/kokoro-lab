@@ -58,7 +58,7 @@ base64 = { workspace = true }
 solana-sdk = "2.2"
 solana-client = "2.2"
 bs58 = "0.5"
-bincode = "1"
+bincode = "3"
 shellexpand = "3"
 async-trait = "0.1"
 tokio-stream = "0.1"
