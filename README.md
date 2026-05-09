@@ -256,8 +256,10 @@ cargo run -p lab
 
 Lab listens on `:4100` by default. With no live data feed, only the
 static and replay endpoints (`/api/replay/run`, `/api/backtest/*`,
-`/api/quant/*`) are useful — point the optional Wallet Monitor /
-Pricing Service at the running Redis to populate live streams.
+`/api/quant/*`) are useful — point
+[kokoro-pricing](https://github.com/your-org/kokoro-pricing) and
+[kokoro-wallet-monitor](https://github.com/your-org/kokoro-wallet-monitor)
+at the same Redis to populate live streams.
 
 ### Run a backtest from the CLI
 
@@ -287,24 +289,43 @@ uv run uvicorn kokoro_lab.app:app --port 4100
 
 ## Self-hosting
 
-The bundled `docker-compose.yml` brings up Redis and Postgres locally,
-plus stub references to two extracted services that are not part of
-this repository:
+The bundled `docker-compose.yml` brings up Redis and Postgres locally.
+For live on-chain data, point at the two companion services (also
+open-source):
 
-- **Wallet Monitor** — Solana swap-event ingestion. Set
-  `${WALLET_MONITOR_PATH}` to a local clone or remove the service from
-  the compose file to skip live ingest.
-- **Pricing Service** — multi-source price aggregation. Same pattern.
+- **[kokoro-pricing](https://github.com/your-org/kokoro-pricing)** —
+  multi-DEX price aggregator (Jupiter, Raydium, Orca, Pyth) that
+  publishes price updates, OFI, and pool state to Redis Streams.
+- **[kokoro-wallet-monitor](https://github.com/your-org/kokoro-wallet-monitor)** —
+  Solana wallet-monitor that subscribes to tracked wallets, parses
+  Jupiter / Raydium / Orca / PumpFun swaps, and publishes detected
+  swaps and wallet-cluster events to Redis Streams.
 
-Without those, the Lab and Engine still build, test, and replay
-historical data; they just won't see live on-chain events.
+Without those, the Lab and Engine still build, test, and run
+backtests against historical or synthesized data — they just won't
+see live on-chain events.
 
-The previously-bundled visual strategy canvas (a React Flow node-graph
-editor) lived in the `frontend/` subdirectory and has been extracted
-into a separate, private repository. The strategy schema is in this
-repo (`crates/artifact`); any frontend that produces a valid strategy
-TOML can drive the Lab via `POST /api/replay/run` and the
-`POST /api/backtest/*` endpoints.
+For AI-assistant access to the Lab and pricing data via the Model
+Context Protocol, see
+**[kokoro-mcp](https://github.com/your-org/kokoro-mcp)** — a
+TypeScript MCP server exposing 95+ tools (signals, factors,
+predictions, backtests, quant primitives, and more) to any
+MCP-compatible client.
+
+### Components not in this open-source release
+
+- **Frontend dashboard** (the React Flow visual strategy canvas, the
+  signals/positions/factors UI) — still being polished and not
+  publicly available yet. If you need access for evaluation or to
+  build something against the API, contact the maintainer (see
+  `SECURITY.md` for the disclosure email or open a discussion). The
+  strategy schema is in this repo (`crates/artifact`); any frontend
+  that produces a valid strategy TOML can drive the Lab via
+  `POST /api/replay/run` and the `POST /api/backtest/*` endpoints.
+- **Liquidation bot and other DeFi yield strategies** — moved to the
+  Capricorn project, a DeFi brokerage / aggregation platform. See
+  [capricorn.happykokoro.com](https://capricorn.happykokoro.com) for
+  the project home.
 
 ---
 
