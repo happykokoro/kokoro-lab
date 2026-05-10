@@ -35,7 +35,7 @@ via the Docker Engine API over the Unix socket.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                    VPS (167.172.70.15)                   │
+│                    VPS (<your-vps>)                   │
 │                                                         │
 │  ┌──────────┐   ┌──────────┐   ┌──────────────────────┐│
 │  │ Platform  │   │   Lab    │   │   Bot Orchestrator   ││
@@ -556,7 +556,7 @@ spec:
   serviceAccountName: bot-runner
   containers:
     - name: engine
-      image: ghcr.io/your-org/kokoro-engine:v1.2.3
+      image: ghcr.io/happykokoro/kokoro-engine:v1.2.3
       env:
         - name: BOT_ID
           value: "bot-abc123-solana-momentum"
@@ -1186,7 +1186,7 @@ Liquidation bots have a fundamentally different loop than trading bots (poll pos
 consume signals). A standalone binary is more appropriate than embedding in the Engine.
 
 ```
-kokoro-liquidation-bot/
+<private-liquidation-bot>/
 ├── crates/
 │   ├── indexer/              # Health factor monitoring (alloy WebSocket + polling)
 │   ├── evaluator/            # Profitability calc (reuse mev-strategies CIL)
@@ -1432,7 +1432,7 @@ profit by protocol, profit by collateral type.
 
 **Phase 1: Scaffold + Indexer**
 
-- [ ] Scaffold `kokoro-liquidation-bot` repo (standalone Rust binary)
+- [ ] Scaffold the closed-source liquidation bot repo (standalone Rust binary)
 - [ ] Implement health-factor indexer using `alloy` WebSocket subscription
 - [ ] Index Aave v3 positions on Ethereum mainnet
 - [ ] Write + test `FlashLiquidator.sol` using Foundry

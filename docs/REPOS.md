@@ -1,79 +1,62 @@
 # Repository Topology
 
-## Repositories
+This document describes the public open-source companion repositories. Some components of the original Kokoro Tech stack are not part of this open-source release — see "Private companion components" at the end.
 
-| Repo                      | Purpose                                         | Owns                                                                           | Depends On                                  | Communication                                                                   |
-| ------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------------------------------------------- |
-| kokoro-lab          | Core: Lab, Engine, Platform, 64 CIL crates      | Factor pipeline, composition, risk, execution, proto definitions, shared types | Redis (external)                            | gRPC (:50051/:50052), REST (:4100/:4200/:4000)                                  |
-| kokoro-lab-frontend | Dashboard UI                                    | All frontend pages, components, API client                                     | kokoro-lab (HTTP)                     | REST to Platform (:4000) or Lab (:4100)                                         |
-| kokoro-liquidation-bot    | DeFi liquidation bot (6 EVM chains)             | Indexer, evaluator, executor, risk, 8 crates, 11 adapters                      | Aave V3, Seamless, Compound V3, DEX quoters | REST (:4300 internal / :4400 external), proxied via frontend /liquidation       |
-| kokoro-wallet-monitor     | Solana swap detection                           | WebSocket subscription, tx parsing, graph clustering                           | kokoro-lab (shared types via git dep) | Publishes to Redis: stream:swaps, stream:cluster-events                         |
-| kokoro-pricing-service    | Multi-DEX price aggregation                     | Jupiter/Raydium/Orca pricing, OFI, depth                                       | kokoro-lab (shared types via git dep) | Publishes to Redis: stream:price-updates, stream:ofi-updates, stream:pool-state |
-| lab-mcp                   | MCP server for MCP-compatible client                      | 98 MCP tool definitions, tier-gated access                                     | kokoro-lab (HTTP to Lab/Platform)     | HTTP to Lab (:4100), Platform (:4000), Pricing (:4002)                          |
+## Open-source repositories
 
-## Shared Types Contract
+| Repo | Purpose | Owns | Depends on | Communication |
+| --- | --- | --- | --- | --- |
+| `kokoro-lab` | Core: Lab, Engine, Platform, factor pipelines, backtest engine | Factor pipeline, composition, risk, execution, proto definitions, shared types | Redis (external) | gRPC (`:50051`/`:50052`), REST (`:4100`/`:4200`/`:4000`) |
+| [`kokoro-wallet-monitor`](https://github.com/happykokoro/kokoro-wallet-monitor) | Solana swap detection | WebSocket subscription, transaction parsing, graph clustering | Redis (publishes streams) | Publishes to Redis: `stream:swaps`, `stream:cluster-events` |
+| [`kokoro-pricing-service`](https://github.com/happykokoro/kokoro-pricing-service) | Multi-DEX price aggregation | Jupiter / Raydium / Orca pricing, OFI, depth | Redis (publishes streams) | Publishes to Redis: `stream:price-updates`, `stream:ofi-updates`, `stream:pool-state` |
+| [`lab-mcp`](https://github.com/happykokoro/lab-mcp) | MCP server for MCP-compatible clients | 116 MCP tool definitions, tier-gated access | kokoro-lab (HTTP to Lab/Platform) | HTTP to Lab (`:4100`), Platform (`:4000`), Pricing (`:4002`) |
 
-Source of truth: `kokoro-lab/services/shared-types/`
-Versioned via git tags: `shared-v0.1.0`, `shared-v0.2.0`, etc.
-Protocol: Never remove or rename fields. Add new fields as Option<T>.
+Each companion repo is self-contained: vendored type modules, no git dependency back into `kokoro-lab`. They speak via Redis Streams + protobuf or REST/gRPC contracts that are stable across versions.
 
-## Data Flow
+## Shared-types contract
 
-    wallet-monitor → Redis(stream:swaps, stream:cluster-events) → Lab
-    pricing-service → Redis(stream:price-updates, stream:ofi-updates, stream:pool-state) → Lab
-    Lab → REST API → Frontend
-    Lab → REST API → lab-mcp → MCP-compatible client
-    liquidation-bot → REST API → Frontend /liquidation (proxy)
+Each companion repo carries a vendored snapshot of the shared types it actually needs (see each repo's `crates/shared/` or equivalent). The canonical source lives in this repo at `services/shared-types/`.
+
+Versioned via git tags: `shared-v0.1.0`, `shared-v0.2.0`, etc. Backward-compatibility rule: never remove or rename fields; add new fields as `Option<T>`.
+
+## Data flow (open-source set)
+
+    wallet-monitor    → Redis (stream:swaps, stream:cluster-events) → Lab
+    pricing-service   → Redis (stream:price-updates, stream:ofi-updates, stream:pool-state) → Lab
+    Lab               → REST API → MCP-compatible client (via lab-mcp)
 
 ## Ports
 
-| Service         | Internal | External | Owner Repo                |
-| --------------- | -------- | -------- | ------------------------- |
-| Lab             | 4100     | —        | kokoro-lab          |
-| Engine          | 4200     | —        | kokoro-lab          |
-| Platform        | 4000     | —        | kokoro-lab          |
-| Liquidation Bot | 4300     | 4400     | kokoro-liquidation-bot    |
-| Wallet Monitor  | 4001     | —        | kokoro-wallet-monitor     |
-| Pricing Service | 4002     | —        | kokoro-pricing-service    |
-| Frontend        | 3001     | 3007     | kokoro-lab-frontend |
-| MCP Server      | 3100     | —        | lab-mcp                   |
-| Grafana         | 3010     | —        | Infrastructure            |
-| Prometheus      | 9099     | —        | Infrastructure            |
-| Redis           | 6379     | —        | Infrastructure            |
-| PostgreSQL      | 5432     | —        | Infrastructure            |
+| Service | Internal | External | Owner repo |
+| --- | --- | --- | --- |
+| Lab | 4100 | — | `kokoro-lab` |
+| Engine | 4200 | — | `kokoro-lab` |
+| Platform | 4000 | — | `kokoro-lab` |
+| Wallet Monitor | 4001 | — | `kokoro-wallet-monitor` |
+| Pricing Service | 4002 | — | `kokoro-pricing-service` |
+| MCP Server | 3100 | — | `lab-mcp` |
+| Grafana | 3010 | — | Infrastructure |
+| Prometheus | 9099 | — | Infrastructure |
+| Redis | 6379 | — | Infrastructure |
+| PostgreSQL | 5432 | — | Infrastructure |
 
-## Bot Architecture
+## Shared-types versioning protocol
 
-The trading bot is a standalone Rust project, independent of the core monorepo. It communicates with the frontend via REST API proxy routes.
+1. Make the change in `services/shared-types/` (or `services/shared/`).
+2. Ensure backward compatibility — add fields as `Option<T>`, never remove or rename.
+3. `cargo test --workspace` passes.
+4. Commit + push.
+5. `git tag shared-vX.Y.Z && git push origin shared-vX.Y.Z`.
+6. Update each downstream repo's vendored snapshot (or its `Cargo.toml` tag reference if the repo is using a tag-pinned git dep).
+7. Re-run CI in each downstream repo.
 
-### Liquidation Bot
+Semantic versioning: patch = add optional field; minor = add new type/stream; major = breaking change (avoid).
 
-- **Repo**: https://github.com/your-org/kokoro-liquidation-bot
-- **Crates**: indexer, evaluator, executor, mempool, risk, api, bot, solana
-- **Protocols**: Aave V3 (6 chains), Seamless (Base), Compound V3 (4 chains), Moonwell (Base)
-- **Mode**: Paper (default), live requires private key + DEX router
-- **Frontend**: `/liquidation/*` pages, `/api/liquidation/*` proxy routes
+## Private companion components
 
-## Shared Types Versioning Protocol
+The following are **not** part of this open-source release and are not linked from this repository:
 
-1. Make change in core repo (`services/shared-types/` or `services/shared/`)
-2. Ensure backward compatibility (add fields as `Option<T>`, never remove/rename)
-3. `cargo test --workspace` passes
-4. Commit, push
-5. `git tag shared-vX.Y.Z && git push origin shared-vX.Y.Z`
-6. Update extracted services' `Cargo.toml` tag reference
-7. Run CI in each extracted service
+- A React Flow dashboard frontend (closed source while it stabilizes — contact the maintainer for access).
+- A DeFi liquidation bot and yield strategies, which moved into a separate commercial project at [capricorn.happykokoro.com](https://capricorn.happykokoro.com).
 
-Semantic versioning: Patch = add optional field. Minor = add new type/stream. Major = breaking change (avoid).
-
-## Rollback Procedures
-
-The multi-repo extraction is complete. The `services/wallet-monitor/` and `services/pricing-service/` directories in the core repo are archived reference copies and are no longer buildable from this workspace. Rollback to the monorepo layout is not supported -- fix forward in the standalone repos.
-
-| Failure                          | Recovery                                                                                         |
-| -------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Standalone wallet-monitor fails  | Debug and fix in `kokoro-wallet-monitor`; redeploy container                                     |
-| Standalone pricing-service fails | Debug and fix in `kokoro-pricing-service`; redeploy container                                    |
-| Standalone frontend fails        | Debug and fix in `kokoro-lab-frontend`; redeploy container                                 |
-| Liquidation bot fails            | Debug and fix in `kokoro-liquidation-bot`; `docker compose up -d --build`                        |
-| Nuclear rollback                 | `git checkout pre-split-baseline && docker compose up -d --build` (last resort, not recommended) |
+If your deployment integrates with either of those, you supply your own equivalent. The `kokoro-lab` REST API surface is documented in `docs/architecture/ARCHITECTURE.md`.

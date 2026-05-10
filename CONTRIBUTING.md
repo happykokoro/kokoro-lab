@@ -7,7 +7,7 @@ project's PolyForm Noncommercial 1.0.0 license.
 ## Quick start
 
 ```bash
-git clone https://github.com/your-org/kokoro-lab.git
+git clone https://github.com/happykokoro/kokoro-lab.git
 cd kokoro-lab
 cargo build --workspace
 cargo test --workspace

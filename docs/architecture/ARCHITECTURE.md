@@ -142,7 +142,7 @@ Solana Blockchain (WebSocket + RPC)
 | ----------------- | ---- | -------------------------------------------------- |
 | `services/shared` | --   | Common types, Redis Streams client, config loading |
 
-> **Note:** Wallet Monitor (port 4001) and Pricing Service (port 4002) have been extracted to their own repositories (`kokoro-wallet-monitor` and `kokoro-pricing-service`). Frontend (port 3001) has been extracted to `kokoro-lab-frontend`. See `docs/REPOS.md` for the full repository topology.
+> **Note:** Wallet Monitor (port 4001) and Pricing Service (port 4002) have been extracted to their own repositories (`kokoro-wallet-monitor` and `kokoro-pricing-service`). Frontend (port 3001) is a closed-source companion (not part of this open-source release). See `docs/REPOS.md` for the full repository topology.
 
 Dashboard tabs: Dashboard, Market, Signals, Positions, Factors, Predictions, Correlation, Execution, Microstructure, Filters, Canvas, Traces, Events, Strategy, Controls, Reports, Metrics.
 
@@ -232,4 +232,4 @@ The following are preserved in `deferred/` and excluded from the workspace build
 | Pricing Service | 4002 | Multi-DEX price aggregation (Rust) | kokoro-pricing-service    |
 | Lab             | 4100 | Research application (Rust)        | kokoro-lab (this)   |
 | Engine          | 4200 | Production execution (Rust)        | kokoro-lab (this)   |
-| Frontend        | 3001 | Next.js dashboard (TypeScript)     | kokoro-lab-frontend |
+| Frontend        | 3001 | Next.js dashboard (TypeScript)     | closed-source (private) |

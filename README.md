@@ -238,7 +238,7 @@ and Python ↔ Rust signal-format parity tests.
 ### Build
 
 ```bash
-git clone https://github.com/your-org/kokoro-lab.git
+git clone https://github.com/happykokoro/kokoro-lab.git
 cd kokoro-lab
 cargo build --workspace
 cargo test --workspace
@@ -257,8 +257,8 @@ cargo run -p lab
 Lab listens on `:4100` by default. With no live data feed, only the
 static and replay endpoints (`/api/replay/run`, `/api/backtest/*`,
 `/api/quant/*`) are useful — point
-[kokoro-pricing](https://github.com/your-org/kokoro-pricing) and
-[kokoro-wallet-monitor](https://github.com/your-org/kokoro-wallet-monitor)
+[kokoro-pricing-service](https://github.com/happykokoro/kokoro-pricing-service) and
+[kokoro-wallet-monitor](https://github.com/happykokoro/kokoro-wallet-monitor)
 at the same Redis to populate live streams.
 
 ### Run a backtest from the CLI
@@ -293,10 +293,10 @@ The bundled `docker-compose.yml` brings up Redis and Postgres locally.
 For live on-chain data, point at the two companion services (also
 open-source):
 
-- **[kokoro-pricing](https://github.com/your-org/kokoro-pricing)** —
+- **[kokoro-pricing-service](https://github.com/happykokoro/kokoro-pricing-service)** —
   multi-DEX price aggregator (Jupiter, Raydium, Orca, Pyth) that
   publishes price updates, OFI, and pool state to Redis Streams.
-- **[kokoro-wallet-monitor](https://github.com/your-org/kokoro-wallet-monitor)** —
+- **[kokoro-wallet-monitor](https://github.com/happykokoro/kokoro-wallet-monitor)** —
   Solana wallet-monitor that subscribes to tracked wallets, parses
   Jupiter / Raydium / Orca / PumpFun swaps, and publishes detected
   swaps and wallet-cluster events to Redis Streams.
@@ -307,7 +307,7 @@ see live on-chain events.
 
 For AI-assistant access to the Lab and pricing data via the Model
 Context Protocol, see
-**[kokoro-mcp](https://github.com/your-org/kokoro-mcp)** — a
+**[lab-mcp](https://github.com/happykokoro/lab-mcp)** — a
 TypeScript MCP server exposing 95+ tools (signals, factors,
 predictions, backtests, quant primitives, and more) to any
 MCP-compatible client.

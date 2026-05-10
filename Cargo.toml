@@ -86,8 +86,8 @@ members = [
     "services/shared-types",
     "services/shared",
     # wallet-monitor and pricing-service extracted to standalone repos:
-    # https://github.com/your-org/kokoro-wallet-monitor
-    # https://github.com/your-org/kokoro-pricing-service
+    # https://github.com/happykokoro/kokoro-wallet-monitor
+    # https://github.com/happykokoro/kokoro-pricing-service
 ]
 
 [workspace.package]

@@ -265,10 +265,10 @@ docker run -d --name pricing-service \
   -e REDIS_URL=redis://redis:6379 \
   -p 4002:4002 kokoro-pricing-service:latest
 
-# Frontend (from kokoro-lab-frontend repo)
+# Frontend (closed-source companion; bring your own dashboard or use Lab/Platform REST API directly)
 docker run -d --name frontend \
   -e NEXT_PUBLIC_API_URL=http://localhost:4000 \
-  -p 3001:3001 kokoro-lab-frontend:latest
+  -p 3001:3001 <your-frontend-image>:latest
 ```
 
 Update your `docker-compose.yml` or `docker-compose.commercial.yml` to use `image:` instead of `build:` for these three services.
@@ -296,10 +296,10 @@ cargo build --workspace --release
 
 ## Deploy Frontend Standalone
 
-The frontend has been extracted to `kokoro-lab-frontend`. Build and deploy from that repo:
+The frontend is a closed-source companion not bundled with this repository. Bring your own dashboard, or interact directly with the Lab/Platform REST APIs:
 
 ```bash
-# In the kokoro-lab-frontend repo:
+# In your own dashboard repo:
 npm ci
 npm run build
 npm start
@@ -454,7 +454,7 @@ When deploying changes across multiple repositories:
 
 1. **Monorepo** (`kokoro-lab`) — always first (backend services)
 2. **Wallet Monitor** / **Pricing Service** — independent, deploy as needed
-3. **Frontend** (`kokoro-lab-frontend`) — last (depends on backend APIs)
+3. **Frontend** (closed-source companion; deploy last, depends on backend APIs)
 4. **MCP Server** (`lab-mcp`) — independent
 
 ```bash

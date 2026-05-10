@@ -30,7 +30,7 @@ V2 delivered CIL architecture, 10 factors, and algorithm hardening. V3 added the
 
 ---
 
-## Phase 0.5: Filter Architecture — Detect-and-Track ✅ ([#96](https://github.com/your-org/kokoro-lab/issues/96))
+## Phase 0.5: Filter Architecture — Detect-and-Track ✅ ([#96](https://github.com/happykokoro/kokoro-lab/issues/96))
 
 > Add reversal detection to the hierarchical filter. The tracker is already simplified (3xH-inf); the remaining work is the detector.
 
@@ -165,7 +165,7 @@ Extract independent services into dedicated repositories while maintaining the m
 | Step | Description                                              | Status   |
 | ---- | -------------------------------------------------------- | -------- |
 | 9.0  | Preparation — tag baseline, fix docs, add contract tests | Complete |
-| 9.1  | Extract frontend to kokoro-lab-frontend            | Complete |
+| 9.1  | Extract frontend to a separate (closed-source) repo            | Complete |
 | 9.2  | Extract wallet-monitor to kokoro-wallet-monitor          | Complete |
 | 9.3  | Extract pricing-service to kokoro-pricing-service        | Complete |
 | 9.4  | Monorepo cleanup — archive reference copies, update docs | Complete |
