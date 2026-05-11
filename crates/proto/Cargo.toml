@@ -6,7 +6,7 @@ license.workspace = true
 
 [dependencies]
 prost = "0.13"
-tonic = "0.13"
+tonic = "0.14"
 serde = { version = "1", features = ["derive"] }
 
 [build-dependencies]
