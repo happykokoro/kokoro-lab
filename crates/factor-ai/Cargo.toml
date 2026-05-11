@@ -12,5 +12,5 @@ tracing = { workspace = true }
 chrono = { workspace = true }
 async-trait = "0.1"
 tokio = { workspace = true }
-ndarray = "0.15"
+ndarray = "0.17"
 rand = "0.8"
