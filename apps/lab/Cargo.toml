@@ -75,7 +75,7 @@ options-data = { path = "../../crates/options-data" }
 
 # Proto + gRPC
 kokoro-proto = { path = "../../crates/proto" }
-prost = "0.13"
+prost = "0.14"
 tonic = { workspace = true }
 
 # Data source adapters

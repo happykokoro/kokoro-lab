@@ -340,7 +340,7 @@ dependencies = [
  "factor-core",
  "factor-registry",
  "kokoro-proto",
- "prost 0.13.5",
+ "prost 0.14.3",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -1525,7 +1525,7 @@ dependencies = [
  "csv",
  "futures",
  "kokoro-proto",
- "prost 0.13.5",
+ "prost 0.14.3",
  "redis",
  "serde",
  "serde_json",
@@ -1823,7 +1823,7 @@ dependencies = [
  "pipeline-runner",
  "positions",
  "prediction",
- "prost 0.13.5",
+ "prost 0.14.3",
  "rand 0.8.5",
  "redis",
  "reqwest",
@@ -3454,7 +3454,7 @@ dependencies = [
 name = "kokoro-proto"
 version = "0.1.0"
 dependencies = [
- "prost 0.13.5",
+ "prost 0.14.3",
  "prost-build 0.14.3",
  "serde",
  "tonic",
@@ -3509,7 +3509,7 @@ dependencies = [
  "pipeline",
  "pipeline-runner",
  "prediction",
- "prost 0.13.5",
+ "prost 0.14.3",
  "quant-core",
  "rebalance",
  "redis",
@@ -4656,7 +4656,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be769465445e8c1474e9c5dac2018218498557af32d9ed057325ec9a41ae81bf"
 dependencies = [
  "heck",
- "itertools 0.14.0",
+ "itertools 0.10.5",
  "log",
  "multimap",
  "once_cell",
@@ -4676,7 +4676,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "343d3bd7056eda839b03204e68deff7d1b13aba7af2b2fd16890697274262ee7"
 dependencies = [
  "heck",
- "itertools 0.14.0",
+ "itertools 0.10.5",
  "log",
  "multimap",
  "petgraph 0.8.3",
@@ -4695,7 +4695,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a56d757972c98b346a9b766e3f02746cde6dd1cd1d1d563472929fdd74bec4d"
 dependencies = [
  "anyhow",
- "itertools 0.14.0",
+ "itertools 0.10.5",
  "proc-macro2",
  "quote",
  "syn 2.0.117",
@@ -4708,7 +4708,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "27c6023962132f4b30eb4c172c91ce92d933da334c59c23cddee82358ddafb0b"
 dependencies = [
  "anyhow",
- "itertools 0.14.0",
+ "itertools 0.10.5",
  "proc-macro2",
  "quote",
  "syn 2.0.117",
@@ -5690,7 +5690,7 @@ dependencies = [
  "chrono",
  "equity-data",
  "kokoro-proto",
- "prost 0.13.5",
+ "prost 0.14.3",
  "redis",
  "serde",
  "serde_json",
