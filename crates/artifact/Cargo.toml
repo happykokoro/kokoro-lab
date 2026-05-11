@@ -21,4 +21,4 @@ chrono = { workspace = true }
 prost = "0.13"
 
 # Hashing
-sha2 = "0.10"
+sha2 = "0.11"
